@@ -1,8 +1,9 @@
 // Gera dist/ para o deploy: um JS e um CSS minificados + index.html.
 import { build } from 'esbuild';
-import { readFile, writeFile, mkdir, rm, copyFile } from 'node:fs/promises';
-await rm('dist', { recursive: true, force: true });
+import { readFile, writeFile, mkdir, rm, copyFile, readdir } from 'node:fs/promises';
 await mkdir('dist', { recursive: true });
+// limpa o build anterior, mas mantém o vínculo com o projeto do Vercel (dist/.vercel)
+for (const f of await readdir('dist')) if (f !== '.vercel') await rm(`dist/${f}`, { recursive: true, force: true });
 await build({
   entryPoints: { app: 'public/js/app.js', 'truco-engine': 'public/lib/truco.js', 'truco-ui': 'public/js/truco-view.js', 'poker-engine': 'public/lib/poker.js' },
   bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020', outdir: 'dist', chunkNames: 'c-[hash]', legalComments: 'none',
