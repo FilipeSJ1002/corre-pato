@@ -1,0 +1,16 @@
+{
+  "name": "mesa-verde",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/engine.test.js",
+    "build": "node build.mjs",
+    "dev": "node test/serve.mjs 5173",
+    "peer": "peerjs --port 9000 --host 127.0.0.1 --path /",
+    "e2e": "node test/e2e.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2",
+    "peer": "^1.0.2"
+  }
+}

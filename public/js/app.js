@@ -1,0 +1,384 @@
+// Mesa Verde — menu, lobby e navegação entre telas.
+import { createRoom, handle, REACTIONS } from '../lib/rooms.js';
+import { newCode, normCode } from '../lib/util.js';
+import { HostSession, GuestSession, store } from './net.js';
+import { $, esc, toast, confirmDialog, initials, clock } from './ui.js';
+import * as pokerView from './poker-view.js';
+import * as trucoView from './truco-view.js';
+
+const VIEWS = { poker: pokerView, truco: trucoView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco' };
+
+let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
+let selected = store.get('mv_game') || 'poker';
+const seenFeed = new Set();
+const baseTitle = document.title;
+
+// ---------- telas ----------
+function show(id) {
+  for (const s of ['menu', 'lobby', 'game']) $(s).hidden = s !== id;
+  document.body.dataset.screen = id;
+}
+const nick = () => $('nick').value.trim();
+function needNick() {
+  if (nick()) { store.set('mv_nick', nick()); return true; }
+  toast('Escolha um apelido primeiro', 'err');
+  $('nick').focus();
+  return false;
+}
+function setURL(code) {
+  const u = new URL(location.href);
+  if (code) u.searchParams.set('sala', code); else u.searchParams.delete('sala');
+  history.replaceState(null, '', u);
+}
+function busy(btn, text) {
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = text;
+  return () => { btn.disabled = false; btn.textContent = old; };
+}
+
+// ---------- sessões ----------
+function attach(s) {
+  session = s;
+  seenFeed.clear();
+  s.onView = onView;
+  s.onStatus = netStatus;
+  s.onClosed = reason => { toast(reason, 'err'); teardown(); };
+}
+function teardown(keep) {
+  if (session) session.close(keep);
+  session = null; view = null;
+  unmountGame();
+  netStatus(null);
+  setURL(null);
+  document.body.dataset.game = '';
+  document.title = baseTitle;
+  renderMenu();
+  show('menu');
+}
+
+async function createOffline(game) {
+  const { room, pid, token } = createRoom({ code: 'SOLO', game, name: nick(), offline: true });
+  if (game === 'poker') for (let k = 0; k < 3; k++) handle(room, { op: 'addBot', pid, token, seat: k + 1 });
+  else handle(room, { op: 'fillBots', pid, token });
+  attach(new HostSession({ room, pid, token, online: false }));
+  session.changed(true);
+}
+
+async function createOnline(game) {
+  const done = busy($('create'), 'Abrindo a sala…');
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const { room, pid, token } = createRoom({ code: newCode(), game, name: nick() });
+      const s = new HostSession({ room, pid, token, online: true });
+      try { await s.listen(); attach(s); break; }
+      catch (e) { s.close(); if (!e.taken || attempt > 4) throw e; }
+    }
+    setURL(session.code);
+    session.changed(true);
+  } catch (e) { toast(e.message, 'err'); }
+  finally { done(); }
+}
+
+async function resumeHost(saved) {
+  const s = new HostSession({ room: saved.room, pid: saved.pid, token: saved.token, online: true });
+  attach(s);
+  s.changed(true);
+  netStatus('Reabrindo a sala…');
+  try { await s.listen({ retries: 10 }); setURL(s.code); netStatus(null); }
+  catch (e) { toast(e.message, 'err'); teardown(); }
+}
+
+async function joinOnline(code) {
+  code = normCode(code);
+  if (code.length !== 4) { toast('O código tem 4 letras', 'err'); $('code').focus(); return; }
+  const done = busy($('join'), 'Entrando…');
+  const s = new GuestSession({ code, name: nick(), saved: store.get('mv_guest_' + code) });
+  s.onView = v => { if (session === s) onView(v); else first = v; };
+  let first = null;
+  try {
+    await s.connect();
+    attach(s);
+    store.set('mv_last_guest', { code, t: Date.now() });
+    setURL(code);
+    if (first) onView(first);
+  } catch (e) {
+    toast(e.message, 'err');
+    s.close(true);
+  } finally { done(); }
+}
+
+async function send(op, data) {
+  if (!session) return;
+  try { await session.send(op, data); }
+  catch (e) { toast(e.message || 'Algo deu errado', 'err'); }
+}
+const ctx = { act: a => send('act', { a }), send };
+
+// ---------- conexão ----------
+function netStatus(text) {
+  for (const id of ['lobbyNet', 'gameNet']) { $(id).hidden = !text; $(id).textContent = text || ''; }
+}
+
+// ---------- atualização de estado ----------
+function onView(v) {
+  clock.sync(v.now);
+  view = v;
+  feedToasts(v);
+  if (v.status === 'lobby') {
+    unmountGame();
+    document.body.dataset.game = '';
+    renderLobby(v);
+    show('lobby');
+    notify(false);
+  } else {
+    mountGame(v.game);
+    document.body.dataset.game = v.game;
+    renderBar(v);
+    const r = gameUI.update(v) || {};
+    show('game');
+    notify(r.myTurn);
+  }
+}
+
+function feedToasts(v) {
+  for (const f of v.feed) {
+    if (f.kind === 'react') continue;
+    const key = `${f.kind}:${f.name}:${f.t}`;
+    if (seenFeed.has(key)) continue;
+    seenFeed.add(key);
+    if (clock.now() - f.t > 5000) continue;
+    if (f.name === v.me.name && f.kind === 'join') continue;
+    toast(f.kind === 'join' ? `${f.name} entrou na sala` : `${f.name} saiu da sala`);
+  }
+}
+
+function notify(myTurn) {
+  if (myTurn && !wasMyTurn) {
+    if (document.hidden) document.title = '🔔 Sua vez! · Mesa Verde';
+    try { navigator.vibrate?.(60); } catch { /* sem vibração */ }
+  }
+  if (!myTurn) document.title = baseTitle;
+  wasMyTurn = !!myTurn;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = baseTitle; });
+
+function mountGame(kind) {
+  if (gameUI && gameKind === kind) return;
+  unmountGame();
+  gameKind = kind;
+  gameUI = VIEWS[kind].mount($('stage'), ctx);
+}
+function unmountGame() {
+  if (gameUI) gameUI.destroy();
+  gameUI = null; gameKind = null;
+  $('stage').innerHTML = '';
+}
+
+// ---------- barra do jogo ----------
+function renderBar(v) {
+  $('gameTitle').textContent = v.offline ? TITLES[v.game] : `${TITLES[v.game]} · ${v.code}`;
+  $('toLobby').hidden = !v.host;
+  const r = $('reacts');
+  if (v.game === 'poker' && v.me.seat >= 0) {
+    if (r.dataset.kind !== 'poker') {
+      r.innerHTML = REACTIONS.map(e => `<button data-e="${e}" aria-label="Reagir ${e}">${e}</button>`).join('');
+      r.dataset.kind = 'poker';
+    }
+    r.hidden = false;
+  } else if (v.game === 'truco') {
+    if (r.dataset.kind !== 'truco') {
+      r.innerHTML = `<button id="sndBtn" class="snd" aria-pressed="${trucoView.sound.on}">${trucoView.sound.on ? '🔊' : '🔈'}</button>`;
+      r.dataset.kind = 'truco';
+    }
+    r.hidden = false;
+  } else r.hidden = true;
+  const banner = $('banner');
+  if (v.me.afk) {
+    banner.className = 'banner';
+    banner.innerHTML = 'Você ficou ausente e um bot está jogando por você. <button class="btn gold small" id="backBtn">Voltar ao jogo</button>';
+    banner.hidden = false;
+  } else if (v.host && !v.offline) {
+    banner.className = 'banner info';
+    banner.textContent = 'Você é o anfitrião: deixe esta aba aberta enquanto jogam — é ela que dá as cartas.';
+    banner.hidden = !!store.get('mv_hide_host_tip');
+  } else banner.hidden = true;
+}
+let lastReact = 0;
+$('reacts').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'sndBtn') {
+    const on = trucoView.sound.toggle();
+    b.textContent = on ? '🔊' : '🔈'; b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
+    return;
+  }
+  if (Date.now() - lastReact < 900) return;
+  lastReact = Date.now();
+  send('react', { e: b.dataset.e });
+});
+$('banner').addEventListener('click', e => {
+  if (e.target.id === 'backBtn') send('back');
+  else if ($('banner').classList.contains('info')) { store.set('mv_hide_host_tip', 1); $('banner').hidden = true; }
+});
+$('toLobby').onclick = async () => {
+  if (view?.status === 'playing' && !(await confirmDialog({ title: 'Voltar ao lobby?', text: 'A partida atual acaba para todo mundo.', yes: 'Voltar ao lobby', no: 'Continuar jogando' }))) return;
+  send('lobby');
+};
+
+// ---------- lobby ----------
+const OPTS = {
+  poker: [
+    ['chips', 'Fichas iniciais', [[500, '500'], [1000, '1.000'], [2000, '2.000'], [5000, '5.000']]],
+    ['bb', 'Blinds', [[10, '5/10'], [20, '10/20'], [50, '25/50'], [100, '50/100']]],
+    ['blindUp', 'Blinds dobram', [[0, 'Nunca'], [10, 'A cada 10 mãos'], [6, 'A cada 6 mãos']]],
+  ],
+  truco: [],
+};
+const TIMER = ['timer', 'Tempo por jogada', [[20, '20s'], [45, '45s'], [90, '90s'], [0, 'Sem limite']]];
+
+function renderLobby(v) {
+  const host = v.host;
+  $('lobbyTitle').textContent = TITLES[v.game] + (v.offline ? ' · contra bots' : '');
+  $('codeCard').hidden = v.offline;
+  $('codeBig').innerHTML = [...v.code].map(c => `<span>${c}</span>`).join('');
+  $('codeBig').setAttribute('aria-label', 'Código ' + [...v.code].join(' '));
+  $('share').textContent = navigator.share ? 'Compartilhar convite' : 'Chamar no WhatsApp';
+  $('codeHint').innerHTML = host
+    ? 'Mande o código ou o link. Quem entrar senta no próximo lugar livre. <b>Deixe esta aba aberta:</b> o seu navegador é a mesa.'
+    : 'Chame mais gente com o código. O anfitrião escolhe as regras e começa a partida.';
+  const truco = v.game === 'truco';
+  const filled = v.seats.filter(Boolean).length;
+  $('seatCount').textContent = `${filled}/${v.seats.length}`;
+  $('seatList').innerHTML = v.seats.map((s, i) => {
+    const teamTag = truco ? `<span class="tag">${i % 2 ? 'Dupla B' : 'Dupla A'}</span>` : '';
+    if (!s) {
+      const mine = v.me.seat !== i && !v.offline;
+      return `<li class="seat empty"><span class="num">Lugar ${i + 1} · vago ${teamTag}</span><span class="acts">
+        ${host ? `<button class="btn line small" data-bot="${i}">+ Bot</button>` : ''}
+        ${mine ? `<button class="btn felt small" data-sitl="${i}">Sentar</button>` : ''}</span></li>`;
+    }
+    const tags = [s.me ? '<span class="tag me">Você</span>' : '', s.host ? '<span class="tag host">Anfitrião</span>' : '',
+      s.bot ? '<span class="tag">Bot</span>' : '', s.away && !s.bot ? '<span class="tag away">ausente</span>' : '', teamTag].join('');
+    const x = host && !s.me ? `<button class="x" data-rm="${i}" aria-label="${s.bot ? 'Remover bot' : 'Tirar da sala'} ${esc(s.name)}" title="${s.bot ? 'Remover bot' : 'Tirar da sala'}">×</button>` : '';
+    return `<li class="seat${s.me ? ' mine' : ''}"><span class="av${s.bot ? ' bot' : ''}">${esc(initials(s.name))}</span>
+      <span class="who"><b>${esc(s.name)}</b><span class="tags">${tags}</span></span>${x}</li>`;
+  }).join('');
+  const w = v.spectators;
+  $('watchers').hidden = !w.length;
+  $('watchers').textContent = w.length ? `Sem lugar: ${w.map(x => x.name + (x.me ? ' (você)' : '')).join(', ')}` : '';
+  $('fillBots').hidden = !host || filled === v.seats.length;
+  // regras
+  const opts = [...OPTS[v.game], ...(v.offline ? [] : [TIMER])];
+  $('rulesWho').textContent = host ? 'você escolhe' : 'o anfitrião escolhe';
+  const intro = truco
+    ? `<p class="hint" style="margin:0 0 14px">Dois contra dois, parceiros frente a frente (lugares 1 e 3 contra 2 e 4). Até 15 pontos, manilhas fixas (Zap 4♣ › 7♥ › A♠ › 7♦), mão de 14 e mão de ferro. Tem sinal pro parceiro e muita zoeira.</p>`
+    : `<p class="hint" style="margin:0 0 14px">De 2 a 6 na mesa. Quem fica sem fichas sai; ganha quem limpar a mesa.</p>`;
+  $('rules').innerHTML = intro + opts.map(([k, label, list]) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}">
+    ${list.map(([val, txt]) => `<button data-set="${k}" data-val="${val}" aria-pressed="${+v.settings[k] === val}" ${host ? '' : 'disabled'}>${txt}</button>`).join('')}
+  </div></div>`).join('');
+  // começar
+  const need = truco ? v.seats.length : 2;
+  $('startBtn').hidden = !host;
+  $('startBtn').disabled = filled < need;
+  $('startBtn').textContent = filled < need ? (truco ? 'Complete os 4 lugares' : 'Precisa de 2 jogadores') : 'Começar partida';
+  $('waitMsg').hidden = host;
+}
+
+$('seatList').addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.bot) send('addBot', { seat: +t.dataset.bot });
+  else if (t.dataset.sitl) send('sit', { seat: +t.dataset.sitl });
+  else if (t.dataset.rm) {
+    const s = view.seats[+t.dataset.rm];
+    if (s.bot) return send('remove', { seat: +t.dataset.rm });
+    confirmDialog({ title: `Tirar ${s.name}?`, text: 'Essa pessoa sai da sala e não consegue voltar com o mesmo convite.', yes: 'Tirar da sala', no: 'Deixar' })
+      .then(ok => ok && send('remove', { seat: +t.dataset.rm }));
+  }
+});
+$('rules').addEventListener('click', e => {
+  const b = e.target.closest('[data-set]');
+  if (b && !b.disabled) send('settings', { settings: { ...view.settings, [b.dataset.set]: +b.dataset.val } });
+});
+$('fillBots').onclick = () => send('fillBots');
+$('startBtn').onclick = () => send('start');
+$('copyLink').onclick = async () => {
+  const url = `${location.origin}/?sala=${view.code}`;
+  try { await navigator.clipboard.writeText(url); toast('Link copiado!'); }
+  catch { prompt('Copie o link:', url); }
+};
+$('share').onclick = async () => {
+  const url = `${location.origin}/?sala=${view.code}`;
+  const text = `Bora jogar ${SHARE_GAME[view.game]} na Mesa Verde! Sala ${view.code}`;
+  if (navigator.share) { try { await navigator.share({ title: 'Mesa Verde', text, url }); } catch { /* cancelado */ } return; }
+  open(`https://wa.me/?text=${encodeURIComponent(`${text}: ${url}`)}`, '_blank', 'noopener');
+};
+
+// ---------- sair ----------
+document.querySelectorAll('[data-leave]').forEach(b => {
+  b.onclick = async () => {
+    if (!view || !session) return teardown();
+    const offline = view.offline;
+    const text = offline ? 'A partida fica salva neste aparelho para continuar depois.'
+      : session.isHost ? 'Você é o anfitrião: sair encerra a sala para todo mundo.'
+      : view.status === 'lobby' ? 'Você libera seu lugar na mesa.' : 'Um bot assume seu lugar até o fim da partida.';
+    if (!(await confirmDialog({ title: offline ? 'Sair da partida?' : 'Sair da sala?', text, yes: 'Sair', no: 'Ficar' }))) return;
+    if (!offline && !session.isHost) store.del('mv_last_guest');
+    teardown(offline);
+  };
+});
+
+// ---------- menu ----------
+function renderMenu() {
+  document.querySelectorAll('.game-tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.game === selected));
+  const out = [];
+  const off = store.get('mv_offline');
+  if (off?.room && off.room.status === 'playing') out.push(`<button class="btn line" data-resume="offline">Continuar ${off.room.game === 'truco' ? 'o truco' : 'o poker'} contra os bots</button>`);
+  const h = store.get('mv_host');
+  if (h?.room && Date.now() - h.t < 12 * 3600e3) out.push(`<button class="btn line" data-resume="host">Reabrir sua sala ${esc(h.code)}</button>`);
+  const g = store.get('mv_last_guest');
+  if (g?.code && Date.now() - g.t < 12 * 3600e3 && g.code !== h?.code) out.push(`<button class="btn line" data-resume="guest">Voltar para a sala ${esc(g.code)}</button>`);
+  $('resume').innerHTML = out.join('');
+}
+document.querySelectorAll('.game-tile').forEach(t => {
+  t.onclick = () => { selected = t.dataset.game; store.set('mv_game', selected); renderMenu(); };
+});
+$('create').onclick = () => { if (needNick()) createOnline(selected); };
+$('solo').onclick = () => { if (needNick()) createOffline(selected); };
+$('joinForm').onsubmit = e => { e.preventDefault(); if (needNick()) joinOnline($('code').value); };
+$('code').oninput = () => { $('code').value = normCode($('code').value); };
+$('resume').addEventListener('click', e => {
+  const b = e.target.closest('[data-resume]');
+  if (!b) return;
+  const k = b.dataset.resume;
+  if (k === 'offline') {
+    const s = store.get('mv_offline');
+    attach(new HostSession({ room: s.room, pid: s.pid, token: s.token, online: false }));
+    session.changed(true);
+  } else if (k === 'host') resumeHost(store.get('mv_host'));
+  else if (needNick()) joinOnline(store.get('mv_last_guest').code);
+});
+
+// ---------- início ----------
+if (new URLSearchParams(location.search).has('debug')) window.__mv = () => session; // só para testes
+function boot() {
+  $('nick').value = store.get('mv_nick') || '';
+  renderMenu();
+  const code = normCode(new URLSearchParams(location.search).get('sala'));
+  if (code.length === 4) {
+    const h = store.get('mv_host');
+    if (h?.code === code && h.room) return resumeHost(h);
+    $('code').value = code;
+    show('menu');
+    if (nick()) return joinOnline(code);
+    $('invite').hidden = false;
+    $('invite').textContent = `Você foi chamado para a sala ${code}. Escolha um apelido e toque em Entrar.`;
+    $('nick').focus();
+    return;
+  }
+  show('menu');
+}
+boot();

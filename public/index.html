@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mesa Verde</title>
+<meta name="description" content="Poker e truco com os amigos direto no navegador: crie uma sala, mande o código e complete a mesa com bots.">
+<meta name="theme-color" content="#06120d">
+<meta property="og:title" content="Mesa Verde — cartas com os amigos">
+<meta property="og:description" content="Crie uma sala, mande o código e jogue. Sem cadastro.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Limelight&family=Outfit:wght@400;600;800&family=Rye&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/truco.css">
+</head>
+<body>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<!-- MENU -->
+<main id="menu" class="screen menu" hidden>
+ <header class="brand">
+  <h1>Mesa Verde</h1>
+  <p class="sub">Cartas com os amigos, direto no navegador. Crie uma sala, mande o código e complete a mesa com bots.</p>
+ </header>
+
+ <div class="menu-grid">
+  <section class="games" aria-label="Escolha o jogo">
+   <button class="game-tile" data-game="poker" aria-pressed="true">
+    <span class="tile-art" aria-hidden="true">
+     <span class="mini red">A<i>♥</i></span><span class="mini">K<i>♠</i></span>
+    </span>
+    <span class="tile-text"><b>Poker</b><span>Texas Hold'em · 2 a 6 na mesa</span></span>
+   </button>
+   <button class="game-tile" data-game="truco" aria-pressed="false">
+    <span class="tile-art" aria-hidden="true">
+     <span class="mini">4<i>♣</i></span><span class="mini red">7<i>♥</i></span>
+    </span>
+    <span class="tile-text"><b>Truco</b><span>Truco Mineiro · 2 contra 2, até 15</span></span>
+   </button>
+  </section>
+
+  <section class="panel start">
+   <label class="field">
+    <span>Seu apelido</span>
+    <input id="nick" maxlength="16" autocomplete="nickname" placeholder="Como te chamam na mesa?" spellcheck="false">
+   </label>
+   <p id="invite" class="invite" hidden></p>
+   <div class="row">
+    <button class="btn gold" id="create">Criar sala</button>
+    <button class="btn line" id="solo">Jogar contra bots</button>
+   </div>
+   <div class="divider"><span>ou entre numa sala</span></div>
+   <form class="row join" id="joinForm">
+    <input id="code" class="code-input" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Código da sala">
+    <button class="btn felt" id="join" type="submit">Entrar</button>
+   </form>
+   <div id="resume" class="resume"></div>
+  </section>
+ </div>
+
+ <footer class="how">
+  <p><b>Como funciona:</b> quem cria a sala vira a mesa — o navegador dele embaralha, dá as cartas e manda para cada amigo só o que ele pode ver. Por isso, o anfitrião precisa deixar a aba aberta enquanto jogam.</p>
+ </footer>
+</main>
+
+<!-- LOBBY -->
+<main id="lobby" class="screen lobby" hidden>
+ <div class="bar">
+  <button class="btn ghost small" data-leave>← Sair</button>
+  <span class="bar-title" id="lobbyTitle">Poker</span>
+  <span class="net" id="lobbyNet" hidden></span>
+ </div>
+ <div class="lobby-grid">
+  <section class="panel code-card" id="codeCard">
+   <p class="eyebrow">Código da sala</p>
+   <div class="code-big" id="codeBig" aria-live="polite"></div>
+   <div class="row center">
+    <button class="btn line small" id="copyLink">Copiar link</button>
+    <button class="btn felt small" id="share">Chamar no WhatsApp</button>
+   </div>
+   <p class="hint" id="codeHint"></p>
+  </section>
+  <section class="panel seats-card">
+   <div class="panel-head"><h2>Mesa</h2><span class="count" id="seatCount"></span></div>
+   <ol class="seat-list" id="seatList"></ol>
+   <p class="watchers" id="watchers" hidden></p>
+   <button class="btn line small" id="fillBots">Completar com bots</button>
+  </section>
+  <section class="panel rules-card">
+   <div class="panel-head"><h2>Regras</h2><span class="count" id="rulesWho"></span></div>
+   <div id="rules"></div>
+  </section>
+ </div>
+ <div class="lobby-foot">
+  <button class="btn gold big" id="startBtn">Começar partida</button>
+  <p class="wait" id="waitMsg" hidden>Esperando o anfitrião começar…</p>
+ </div>
+</main>
+
+<!-- JOGO -->
+<main id="game" class="screen game" hidden>
+ <div class="bar">
+  <button class="btn ghost small" data-leave>← Sair</button>
+  <span class="bar-title" id="gameTitle"></span>
+  <span class="net" id="gameNet" hidden></span>
+  <div class="bar-right">
+   <button class="btn ghost small" id="toLobby" hidden>Lobby</button>
+   <div class="reacts" id="reacts" role="group" aria-label="Reações"></div>
+  </div>
+ </div>
+ <div id="banner" class="banner" hidden></div>
+ <div id="stage"></div>
+</main>
+
+<dialog id="confirm" class="dialog">
+ <form method="dialog">
+  <h2 id="confirmTitle">Sair da sala?</h2>
+  <p id="confirmText"></p>
+  <div class="row center">
+   <button class="btn line" value="no">Ficar</button>
+   <button class="btn gold" value="yes" id="confirmYes">Sair</button>
+  </div>
+ </form>
+</dialog>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
