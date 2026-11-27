@@ -58,7 +58,13 @@ npm run e2e          # Playwright: menu, jogos offline, sala online com 2 navega
 
 ## Deploy no Vercel
 
-É um site estático. Gere o `dist/` e suba:
+É um site estático, sem variáveis de ambiente nem banco. O `vercel.json` já diz como construir
+(`npm run build` → `dist/`).
+
+**Pelo GitHub (recomendado):** no Vercel, *Add New → Project*, importe este repositório e clique em *Deploy*.
+Daí em diante, cada push na `main` publica sozinho.
+
+**Pela linha de comando:**
 
 ```bash
 npm run build
