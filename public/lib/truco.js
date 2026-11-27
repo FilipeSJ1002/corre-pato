@@ -167,11 +167,11 @@ function intro(room, now) {
     fx(room, { k: 'expr', s: j, e: s2, ms: 1700 }, 1300, [h]);
     note(room, h, `Você pegou ${seatName(room, j)} fazendo sinal: ${SIGN[s2]}!`, 1300);
   }
-  if (Math.random() < 0.75) {
+  if (Math.random() < 0.35) {
     const j = pickBot(room);
     if (j != null) say(room, j, 'inicio', pick(SEATS.filter(x => team(x) !== team(j))), 'brag', null, 2300);
   }
-  if (Math.random() < 0.3) nono(room, 'nono', 3600);
+  if (Math.random() < 0.12) nono(room, 'nono', 3600);
   if (g.blind) {
     fx(room, { k: 'stamp', t: 'NO ESCURO!', small: 1 }, 400);
     fx(room, { k: 'sfx', s: 'slap' }, 400);
@@ -196,7 +196,7 @@ function beginTurn(room, now, extra = 0) {
   else {
     const t = humanTimer(room);
     g.deadline = t ? now + extra + t : 0;
-    g.nextAt = g.deadline; g.jabAt = now + extra + 7000;
+    g.nextAt = g.deadline; g.jabAt = now + extra + 12000;
   }
 }
 
@@ -233,22 +233,23 @@ function react(room, i, c) {
   const m = mateOf(i);
   const foeBot = pickBot(room, j => team(j) !== team(i));
   if (p === 14) { fx(room, { k: 'stamp', t: 'ZAP!', small: 1 }); fx(room, { k: 'sfx', s: 'horn' }); }
+  const r = Math.random();
   if (!isBot(room, i)) {
-    if (p >= 10 && winning && isBot(room, m) && Math.random() < 0.5) return say(room, m, 'parceiroBom', i, 'brag', null, 300);
-    if (p >= 11) return say(room, foeBot, 'manilhaReact', i, 'sad', null, 300);
+    if (p >= 10 && winning && isBot(room, m) && r < 0.35) return say(room, m, 'parceiroBom', i, 'brag', null, 300);
+    if (p >= 11) return r < 0.5 && say(room, foeBot, 'manilhaReact', i, 'sad', null, 300);
     if (p <= 3 && !winning && !mateTop) {
-      if (Math.random() < 0.3 && isBot(room, m)) return say(room, m, 'parceiroRuim', i, 'sad', null, 300);
-      return say(room, foeBot, 'weak', i, 'mock', c, 300);
+      if (r < 0.15 && isBot(room, m)) return say(room, m, 'parceiroRuim', i, 'sad', null, 300);
+      return r < 0.45 && say(room, foeBot, 'weak', i, 'mock', c, 300);
     }
-    if (Math.random() < 0.7) say(room, foeBot, 'alfinete', i, 'mock', null, 300);
+    if (r < 0.15) say(room, foeBot, 'alfinete', i, 'mock', null, 300);
     return;
   }
   const foe = pick(SEATS.filter(j => team(j) !== team(i)));
-  if (p >= 11) { say(room, i, 'manilha', foe, 'shout'); if (Math.random() < 0.5) say(room, foeBot, 'manilhaReact', i, 'sad', null, 1100); return; }
-  if (others.length && p > prev && foeTop) return say(room, i, 'cobre', foe, 'brag');
-  if (p <= 3 && !winning && !mateTop) return say(room, foeBot, 'weak', i, 'mock', c, 250);
-  if (Math.random() < 0.15) return nono(room, 'nono', 250);
-  say(room, foeBot, 'alfinete', i, 'mock', null, 250);
+  if (p >= 11) { if (r < 0.8) say(room, i, 'manilha', foe, 'shout'); if (Math.random() < 0.25) say(room, foeBot, 'manilhaReact', i, 'sad', null, 1400); return; }
+  if (others.length && p > prev && foeTop) return r < 0.5 && say(room, i, 'cobre', foe, 'brag');
+  if (p <= 3 && !winning && !mateTop) return r < 0.35 && say(room, foeBot, 'weak', i, 'mock', c, 250);
+  if (r < 0.05) return nono(room, 'nono', 250);
+  if (r < 0.2) say(room, foeBot, 'alfinete', i, 'mock', null, 250);
 }
 
 function decide(r) {
@@ -270,15 +271,18 @@ function resolveRound(room, now) {
   g.msg = r === 'T' ? 'Cangou! (empate)' : `${seatName(room, tops[0])} faz a ${n}ª`;
   if (r === 'T') {
     fx(room, { k: 'sfx', s: 'bonk' });
-    const sp = pickBot(room); if (sp != null && Math.random() < 0.6) say(room, sp, 'cangou', null, 'mock'); else nono(room, 'cangou');
+    const sp = pickBot(room); if (sp != null && Math.random() < 0.5) say(room, sp, 'cangou', null, 'mock'); else if (Math.random() < 0.5) nono(room, 'cangou');
   } else {
     const w = tops[0];
     fx(room, { k: 'sfx', s: 'round', team: r });
-    if (isBot(room, w)) say(room, w, 'winRound', pick(SEATS.filter(x => team(x) !== team(w))), 'brag');
-    else if (isBot(room, mateOf(w))) say(room, mateOf(w), 'parceiroBom', w, 'brag');
-    const l = pickBot(room, x => team(x) !== team(w));
-    if (l != null && Math.random() < 0.6) say(room, l, 'loseRound', w, 'sad', null, 1000);
-    if (Math.random() < 0.2) nono(room, 'nono', 1500);
+    const dice = Math.random();
+    if (dice < 0.55) {
+      if (isBot(room, w)) say(room, w, 'winRound', pick(SEATS.filter(x => team(x) !== team(w))), 'brag');
+      else if (isBot(room, mateOf(w))) say(room, mateOf(w), 'parceiroBom', w, 'brag');
+    } else if (dice < 0.8) {
+      const l = pickBot(room, x => team(x) !== team(w));
+      if (l != null) say(room, l, 'loseRound', w, 'sad', null, 600);
+    } else if (dice < 0.86) nono(room, 'nono', 900);
   }
   fx(room, { k: 'sweep', to: r === 'T' ? -1 : tops[0] }, 800);
   g.phase = 'collect'; g.nextAt = now + 1700;
@@ -300,7 +304,7 @@ function callRaise(room, i, now) {
   fx(room, { k: 'slap', s: i, t: CALL[to] });
   say(room, i, 'call' + to, pick(SEATS.filter(x => team(x) !== t)), 'shout');
   if (to >= 6) fx(room, { k: 'sfx', s: 'ooh' }, 300);
-  if (Math.random() < 0.5) nono(room, 'nonoTruco', 900);
+  if (Math.random() < 0.25) nono(room, 'nonoTruco', 1200);
   g.msg = `${seatName(room, i)} pede ${CALL[to].toLowerCase()}!`;
   log(g, g.msg);
   beginAsk(room, now, 1 - t, 600, 1500);
@@ -332,10 +336,10 @@ function respond(room, who, type, now) {
     const mockers = bots(room, j => team(j) === p.team);
     if (mockers.length) {
       say(room, mockers[0], 'runMock', who, 'mock', null, 1100);
-      say(room, mockers[1] ?? mockers[0], 'runMock', who, 'mock', null, mockers[1] != null ? 2100 : 2300);
+      if (Math.random() < 0.5) say(room, mockers[1] ?? mockers[0], 'runMock', who, 'mock', null, 2400);
     }
-    if (isBot(room, mateOf(who))) say(room, mateOf(who), 'runShame', who, 'sad', null, 3100);
-    nono(room, 'nonoRun', 3900);
+    if (isBot(room, mateOf(who)) && Math.random() < 0.5) say(room, mateOf(who), 'runShame', who, 'sad', null, 3000);
+    else if (Math.random() < 0.4) nono(room, 'nonoRun', 3300);
     g.hold = { t: p.team, pts: g.value, why: `${seatName(room, who)} correu` };
     g.nextAt = now + 4600;
   } else {
@@ -390,8 +394,8 @@ function endHand(room, now, t, pts, why) {
   }
   if (t !== null) {
     g.streak = g.streak && g.streak.t === t ? { t, n: g.streak.n + 1 } : { t, n: 1 };
-    if (g.streak.n >= 3) nono(room, 'streak', 1500);
-    if (g.score[t] >= TARGET - 4 && g.score[t] < TARGET) say(room, pickBot(room, j => team(j) === t), 'perto', pick(SEATS.filter(j => team(j) !== t)), 'brag', null, 2400);
+    if (g.streak.n >= 3 && Math.random() < 0.5) nono(room, 'streak', 1500);
+    if (g.score[t] >= TARGET - 4 && g.score[t] < TARGET && Math.random() < 0.4) say(room, pickBot(room, j => team(j) === t), 'perto', pick(SEATS.filter(j => team(j) !== t)), 'brag', null, 2400);
   }
   if (g.score[0] >= TARGET || g.score[1] >= TARGET) {
     const w = g.score[0] >= TARGET ? 0 : 1;
@@ -568,7 +572,7 @@ export function tick(room, now) {
       if (g.jabAt && now >= g.jabAt) {
         const sp = pickBot(room, j => team(j) !== team(g.turn));
         if (sp != null) say(room, sp, 'idle', g.turn, 'mock'); else nono(room, 'idle');
-        g.jabN++; g.jabAt = g.jabN < 4 ? now + 6000 : 0;
+        g.jabN++; g.jabAt = g.jabN < 2 ? now + 10000 : 0;
         return true;
       }
       return false;

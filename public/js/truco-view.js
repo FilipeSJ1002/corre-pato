@@ -1,6 +1,6 @@
 // Tela do Truco Mineiro. Desenha o estado que chega do anfitrião e toca os efeitos (falas,
 // tapa na mesa, pato, sons, voz) na hora marcada. Caras, sons e voz vêm do protótipo.
-import { esc, clock } from './ui.js';
+import { esc, clock, toast } from './ui.js';
 
 const SUIT = { c: '♣︎', h: '♥︎', s: '♠︎', d: '♦︎' };
 const ORDER = '4567QJKA23';
@@ -39,18 +39,30 @@ function sfx(k,delay=0){
 let ptVoice=null;
 function loadVoices(){try{const v=speechSynthesis.getVoices();ptVoice=v.find(x=>/pt[-_]BR/i.test(x.lang))||v.find(x=>/^pt/i.test(x.lang))||null}catch(e){}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
-const MOOD={shout:[.4,1.25],mock:[.25,1.18],brag:[.15,1.08],sad:[-.25,.82],normal:[0,1]};
-function speak(txt,i,mood='normal'){
- if(!soundOn)return;
+const MOOD={shout:[.55,1.3],mock:[.25,1.18],brag:[.15,1.08],sad:[-.25,.82],normal:[0,1]};
+// Voz: gritos (truco, seis, desce, corro) têm prioridade; conversa fiada não atropela fala nenhuma.
+let sayUntil=0,sayPri=0;
+function speak(txt,i,mood='normal',pri=1){
+ if(!soundOn||!window.speechSynthesis)return;
  try{
-  const clean=txt.toLowerCase().replace(/k{3,}/g,'rá rá rá ').replace(/qu[áa] qu[áa]( qu[áa])?/g,'quá, quá, quá').replace(/\.\.\./g,', ');
+  const now=Date.now(),busy=(speechSynthesis.speaking||speechSynthesis.pending)&&now<sayUntil;
+  if(busy&&(pri<sayPri||(pri===sayPri&&pri<3)))return;
+  let clean=txt.toLowerCase().replace(/k{3,}/g,'rá rá rá ').replace(/qu[áa] qu[áa]( qu[áa])?/g,'quá, quá, quá').replace(/\.\.\./g,', ');
+  if(mood==='shout')clean=clean.replace(/[.!?]*$/,'!');
   const u=new SpeechSynthesisUtterance(clean),[dp,rm]=MOOD[mood]||MOOD.normal;
   u.lang='pt-BR';if(ptVoice)u.voice=ptVoice;
   u.pitch=Math.max(0,Math.min(2,PITCH[i]+dp+(Math.random()-.5)*.12));u.rate=Math.min(1.8,RATE[i]*rm);u.volume=1;
-  if(mood==='shout'||speechSynthesis.pending)speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+  u.onend=()=>{sayUntil=0};
+  sayPri=pri;sayUntil=now+700+clean.length*80/u.rate;
+  if(busy){speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),60)}else speechSynthesis.speak(u);
  }catch(e){}
 }
+// Celular (iPhone principalmente) só libera som e voz depois de um toque: destrava no primeiro toque/tecla.
+function unlockAudio(){
+ ac();
+ try{if(window.speechSynthesis&&!unlockAudio.done){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);unlockAudio.done=true}}catch(e){}
+}
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
 
 // Caras — do protótipo (SVG desenhado à mão, com expressões).
 const SHIRT=['#2f8f4e','#c98b5a','#a3262a','#7b4fa0','#e8e2d4'],BG=['#1d3b2a','#3b1d1a','#1d3b2a','#3b1d1a','#2a2116'];
@@ -210,12 +222,22 @@ export function mount(root, ctx) {
 
   const EXP = { shout: 'shout', mock: 'laugh', brag: 'smug', sad: 'sad', normal: 'smug' };
   const KIND = { shout: 'loud', mock: 'mock' };
+  // No máximo 2 balões ao mesmo tempo: grito (truco, corro) entra sempre; conversa fiada espera a vez ou é descartada.
+  const PRI = { shout: 3, mock: 2, sad: 2, brag: 1, normal: 1 };
   function bubble(i, t, kind, mood) {
-    bub[i] = { t, kind, k: Math.random() };
+    const pri = i === 4 ? 1 : PRI[mood] || 1;
+    const live = Object.entries(bub).filter(([j]) => +j !== i);
+    if (live.length >= 2) {
+      const worst = live.sort((a, b) => a[1].pri - b[1].pri || a[1].at - b[1].at)[0];
+      if (worst[1].pri > pri || (worst[1].pri === pri && pri < 3)) return false;
+      delete bub[worst[0]];
+    }
+    bub[i] = { t, kind, k: Math.random(), pri, at: Date.now() };
     const k = bub[i].k;
     renderBubs();
-    if (mood) speak(t, voiceOf(i), mood === true ? 'normal' : mood);
-    later(() => { if (bub[i] && bub[i].k === k) { delete bub[i]; renderBubs(); } }, 1500 + t.length * 45);
+    if (mood) speak(t, voiceOf(i), mood === true ? 'normal' : mood, pri);
+    later(() => { if (bub[i] && bub[i].k === k) { delete bub[i]; renderBubs(); } }, Math.min(3400, 1400 + t.length * 40));
+    return true;
   }
   function renderBubs() {
     q('trBubs').innerHTML = Object.entries(bub).map(([i, b]) => {
@@ -225,7 +247,7 @@ export function mount(root, ctx) {
   }
   function play(e) {
     switch (e.k) {
-      case 'say': bubble(e.s, e.t, e.s === 4 ? 'nono' : KIND[e.mood] || '', e.mood); if (e.s < 4) setExpr(e.s, EXP[e.mood] || 'smug', 1500); break;
+      case 'say': if (bubble(e.s, e.t, e.s === 4 ? 'nono' : KIND[e.mood] || '', e.mood) && e.s < 4) setExpr(e.s, EXP[e.mood] || 'smug', 1500); break;
       case 'expr': setExpr(e.s, e.e, e.ms); break;
       case 'note': notes.unshift({ t: e.t, at: Date.now() }); notes.length = Math.min(notes.length, 4); renderLog(); break;
       case 'slap': slap(e.s, e.t); break;
@@ -247,7 +269,7 @@ export function mount(root, ctx) {
     }
   }
   function applySweep() {
-    if (!sweep || !G || sweep.hand !== G.handNo || sweep.round !== G.res.length) return;
+    if (!sweep || !G || G.phase !== 'collect' || sweep.hand !== G.handNo || sweep.round !== G.res.length) return;
     root.querySelectorAll('.played').forEach(el => el.classList.add('go', ...(sweep.to >= 0 ? ['go' + rel(sweep.to)] : [])));
   }
   function runFx() {
@@ -378,6 +400,15 @@ export function mount(root, ctx) {
     q('trWait').textContent = ready ? `Esperando os outros… (${s}s)` : `Próxima mão em ${s}s`;
   }
   const ticker = setInterval(updateCountdown, 500);
+  // Sem nenhuma voz instalada (comum no Chrome do Linux) a fala fica muda: avisa uma vez.
+  const voiceCheck = setTimeout(() => {
+    try {
+      if (soundOn && window.speechSynthesis && !speechSynthesis.getVoices().length && !sessionStorage.getItem('mv_novoice')) {
+        sessionStorage.setItem('mv_novoice', '1');
+        toast('Este navegador não tem vozes instaladas, então as falas aparecem só escritas. No celular ou no Chrome/Edge do Windows os personagens falam.');
+      }
+    } catch { /* sem sessionStorage */ }
+  }, 3500);
 
   // ---- eventos ----
   const act = a => ctx.act(a);
@@ -404,8 +435,6 @@ export function mount(root, ctx) {
     }
   };
   document.addEventListener('keydown', onKey);
-  const unlock = () => ac();
-  document.addEventListener('pointerdown', unlock);
   const onResize = () => { if (V) renderBubs(); };
   addEventListener('resize', onResize);
 
@@ -420,10 +449,9 @@ export function mount(root, ctx) {
       return { myTurn: !!(G.can.play || G.can.answer) };
     },
     destroy() {
-      clearInterval(ticker);
+      clearInterval(ticker); clearTimeout(voiceCheck);
       timers.forEach(clearTimeout); timers.clear();
       document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', unlock);
       removeEventListener('resize', onResize);
       try { speechSynthesis.cancel(); } catch { /* sem voz */ }
     },
