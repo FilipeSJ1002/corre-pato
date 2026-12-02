@@ -22,6 +22,7 @@ import { openEditor } from './editor.js';
 import { applyCam, toggleCam, camMode } from './fun.js';
 import { createVoice } from './voice.js';
 import { nightHtml } from './night.js';
+import { music } from './music.js';
 
 const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView };
 const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla' };
@@ -72,6 +73,7 @@ function teardown(keep) {
   if (session) session.close(keep);
   session = null; view = null;
   voice.update(null);
+  music.setGame(null);
   unmountGame();
   netStatus(null);
   setURL(null);
@@ -150,6 +152,7 @@ function netStatus(text) {
 // ---------- atualização de estado ----------
 function onView(v) {
   clock.sync(v.now);
+  music.setGame(v.game);
   view = v;
   feedToasts(v);
   if (v.status === 'lobby') {
@@ -356,6 +359,15 @@ function renderNight(v) {
   $('nightBtn').hidden = !html;
   if (!$('nightModal').hidden) $('nightModalBody').innerHTML = html || '<p class="hint">Ainda não acabou nenhuma partida.</p>';
 }
+// música de fundo (botão 🎵 no lobby e na barra do jogo)
+function musicButtons() {
+  document.querySelectorAll('[data-music]').forEach(b => {
+    b.setAttribute('aria-pressed', String(music.on));
+    b.setAttribute('aria-label', music.on ? 'Música ligada' : 'Música desligada');
+  });
+}
+document.querySelectorAll('[data-music]').forEach(b => { b.onclick = () => { music.toggle(); musicButtons(); }; });
+musicButtons();
 $('gamePick').innerHTML = Object.entries(TITLES).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
 $('gamePick').addEventListener('change', e => send('game', { game: e.target.value }));
 $('nightBtn').onclick = () => { $('nightModal').hidden = false; if (view) renderNight(view); $('nightClose').focus(); };

@@ -27,7 +27,8 @@ Pra deixar tudo mais engraçado:
 - **Trocar de jogo sem sair da sala**: no lobby o anfitrião escolhe outro jogo e todo mundo continua junto (com a voz ligada).
 - **Arremessos**: clique na cara de alguém e jogue tomate, chinelo, ovo, pão de queijo, rosa ou beijo. Bot revida.
 - **Visão 3D**: a mesa deita em perspectiva, cartas viram em 3D e a câmera treme nos momentos grandes (botão 3D na barra).
-- **Arte ilustrada** (gerada com IA e otimizada em `public/img/`): cidade de Patópolis, cômodos da casa da vó, vila de noite e de dia, mar, madeira, feltro, verso das cartas e o ícone do app.
+- **Arte ilustrada** (gerada com IA e otimizada em `public/img/`): cidade de Patópolis e a carta de Fofoca, as quatro bases do Ludo (ninho, lagoa, lago e terreiro), cômodos da casa da vó, vila de noite e de dia, mar, madeira, feltro, verso das cartas e o ícone do app.
+- **Música de fundo** 🎵 (começa desligada): bossa de boteco nos jogos de cartas, forró pé de serra no tabuleiro e na festa, suspense na Cidade Dorme e no Mistério. É sintetizada na hora (sem arquivo de áudio), funciona offline e abaixa sozinha quando o chat de voz está ligado.
 - **App instalável (PWA)**: botão *Instalar o app* no menu (no iPhone: Compartilhar → Adicionar à Tela de Início). Instalado, abre em tela cheia e **joga contra bots mesmo sem internet**.
 
 - **Menu**: escolhe o jogo, o apelido, e cria sala, joga contra bots ou entra com código.
@@ -81,6 +82,7 @@ public/
   js/editor.js          editor de personagem
   js/voice.js           chat de voz (chamadas WebRTC entre os jogadores)
   js/night.js           placar da noite e prêmios
+  js/music.js           música de fundo sintetizada (bossa, forró e suspense)
   lib/rooms.js          salas: lugares, bots, anfitrião, arremessos, troca de jogo e placar da noite
   lib/cast.js           personagens, visuais e bordões
   lib/poker.js          regras + bots do poker

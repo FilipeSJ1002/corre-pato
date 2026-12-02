@@ -27,8 +27,11 @@ function boardSVG() {
   h += '<rect width="600" height="600" fill="#f2e8d5"/>';
   [['r', 0, 0], ['g', 360, 0], ['b', 360, 360], ['y', 0, 360]].forEach(([k, x, y]) => {
     h += `<rect x="${x}" y="${y}" width="240" height="240" fill="url(#lg${k})"/><path d="M${x} ${y}h240v240h-240z" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/>`;
+    // a base é um cantinho ilustrado (ninho, lagoa, lago e terreiro) com as 4 casinhas dos peões
     h += `<rect x="${x + 28}" y="${y + 32}" width="184" height="184" rx="34" fill="rgba(0,0,0,.18)"/><rect x="${x + 28}" y="${y + 28}" width="184" height="184" rx="34" fill="#fffaf0"/>`;
-    [[76, 76], [164, 76], [76, 164], [164, 164]].forEach(([a, b]) => { h += `<circle cx="${x + a}" cy="${y + b}" r="31" fill="url(#lg${k})" opacity=".2"/><circle cx="${x + a}" cy="${y + b}" r="23" fill="url(#lslot)" stroke="rgba(0,0,0,.07)" stroke-width="2"/>`; });
+    h += `<clipPath id="lc${k}"><rect x="${x + 28}" y="${y + 28}" width="184" height="184" rx="34"/></clipPath><image href="/img/ld-${k}.webp" x="${x + 28}" y="${y + 28}" width="184" height="184" preserveAspectRatio="xMidYMid slice" clip-path="url(#lc${k})"/>`;
+    h += `<rect x="${x + 29.5}" y="${y + 29.5}" width="181" height="181" rx="33" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3"/>`;
+    [[76, 76], [164, 76], [76, 164], [164, 164]].forEach(([a, b]) => { h += `<circle cx="${x + a}" cy="${y + b}" r="29" fill="#fffaf0" opacity=".55"/><circle cx="${x + a}" cy="${y + b}" r="23" fill="url(#lslot)" stroke="url(#lg${k})" stroke-width="4"/>`; });
   });
   const home = (i, j) => (i === 7 && j >= 1 && j <= 5 ? 'r' : j === 7 && i >= 1 && i <= 5 ? 'g' : i === 7 && j >= 9 && j <= 13 ? 'b' : j === 7 && i >= 9 && i <= 13 ? 'y' : '');
   const start = { '6,1': 'r', '1,8': 'g', '8,13': 'b', '13,6': 'y' };

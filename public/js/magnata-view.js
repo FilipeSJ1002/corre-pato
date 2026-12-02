@@ -18,6 +18,16 @@ function cell(i) {
 }
 
 export function mount(root, ctx) {
+  // carta de Fofoca ilustrada: aparece grande em cima do tabuleiro e some sozinha (ou num toque)
+  function fofoca(text) {
+    q('mgBoard').querySelector('.mg-fofoca')?.remove();
+    const d = document.createElement('button');
+    d.className = 'mg-fofoca'; d.type = 'button'; d.setAttribute('aria-label', 'Fofoca: ' + text + '. Toque pra fechar');
+    d.innerHTML = `<img src="/img/mg-fofoca.webp" alt="" width="600" height="400"><b>Fofoca!</b><span>${esc(text)}</span>`;
+    d.onclick = () => d.remove();
+    q('mgBoard').append(d);
+    setTimeout(() => d.remove(), 3400);
+  }
   root.innerHTML = `<div class="mg"><div class="mg-players" id="mgPlayers"></div>
     <div class="mg-board table3d" id="mgBoard"><div class="mg-center" id="mgCenter"></div><div id="mgPawns"></div></div>
     <ul class="log" id="mgLog"></ul><div id="mgOver"></div></div>`;
@@ -86,7 +96,7 @@ export function mount(root, ctx) {
     if (c.end) b.push('<button class="btn gold" data-a="end">Terminar a vez</button>');
     const who = V.seats[G.turn]?.name || '';
     q('mgCenter').innerHTML = `<div class="mg-hud"><h2>Patópolis</h2><div class="mg-dice">${DIE[G.dice[0]]}${DIE[G.dice[1]]}</div>
-      ${G.card ? `<div class="mg-card">🗣️ ${esc(G.card.t)}</div>` : ''}
+      ${G.card ? `<div class="mg-card"><img src="/img/mg-fofoca.webp" alt="" width="36" height="24">${esc(G.card.t)}</div>` : ''}
       <p class="mg-msg">${esc(G.turn === me && G.phase === 'roll' ? (G.jail[me] ? 'Você está na Lagoa: tire dupla ou pague o bote.' : 'Sua vez! Jogue os dados.') : G.msg || `Vez de ${who}`)}</p>
       <div class="mg-act">${anim ? '' : b.join('')}</div>${!anim && c.build.length > 2 ? '<small class="mg-hint">🔨 Toque num imóvel seu que está brilhando pra construir uma casinha</small>' : ''}<small class="mg-round">Rodada ${G.round}${G.rounds ? ` de ${G.rounds}` : ''}</small></div>`;
     q('mgLog').innerHTML = G.log.slice(0, 5).map(x => `<li>${esc(x)}</li>`).join('');
@@ -125,7 +135,7 @@ export function mount(root, ctx) {
           else if (e.k === 'sfx') sfx(e.s);
           else if (e.k === 'say') talk(e.s, e.t, e.mood);
           else if (e.k === 'toast') toast(e.t);
-          else if (e.k === 'card') { sfx('ding'); const c = q('mgCenter')?.querySelector('.mg-card'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
+          else if (e.k === 'card') { sfx('ding'); const c = q('mgCenter')?.querySelector('.mg-card'); if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } fofoca(e.t); }
           else if (e.k === 'dice') { const d = q('mgCenter')?.querySelector('.mg-dice'); if (d) { d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); } sfx('flick'); }
           else if (e.k === 'stamp') { const d = document.createElement('div'); d.className = 'tb-stamp' + (e.small ? ' small' : ''); d.textContent = e.t; q('mgBoard').append(d); setTimeout(() => d.remove(), 1400); if (!e.small) shake(q('mgBoard')); }
         }, Math.max(0, clock.toLocal(e.at) - Date.now()));
