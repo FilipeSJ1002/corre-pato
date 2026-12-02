@@ -1,6 +1,18 @@
 # Mesa Verde
 
-Poker (Texas Hold'em) e Truco Mineiro com os amigos, direto no navegador. Sem cadastro e sem banco de dados.
+Jogos de carta com os amigos, direto no navegador. Sem cadastro e sem banco de dados.
+
+| Jogo | Em resumo |
+|---|---|
+| **Poker** | Texas Hold'em, 2 a 6, side pots, blinds que dobram |
+| **Truco Mineiro** | 2 contra 2 até 15, manilhas fixas, sinais pro parceiro, zoeira com voz |
+| **Fodinha** | palpite de vazas; errou por X, perde X vidas; na rodada de 1 carta ela fica na testa |
+| **Mau-Mau** | descarte por naipe/valor; 8 curinga, 2 compra 2, Dama pula, Ás inverte; grite MAU-MAU com 1 carta |
+
+Pra deixar tudo mais engraçado:
+- **Turma de personagens** desenhados (Dona Neide, Zé Blefe, Tio do Pavê, Bia Fichinha…) com expressões e bordões; você escolhe o seu no menu.
+- **Arremessos**: clique na cara de alguém e jogue tomate, chinelo, ovo, pão de queijo, rosa ou beijo. Bot revida.
+- **Visão 3D**: a mesa deita em perspectiva, cartas viram em 3D e a câmera treme nos momentos grandes (botão 3D na barra).
 
 - **Menu**: escolhe o jogo, o apelido, e cria sala, joga contra bots ou entra com código.
 - **Salas com código**: 4 letras + link de convite (copiar ou mandar no WhatsApp).
@@ -32,9 +44,17 @@ public/
   js/net.js             anfitrião / convidado (PeerJS) e modo offline
   js/poker-view.js      tela do poker
   js/truco-view.js      tela do truco (caras, sons, voz, efeitos)
-  lib/rooms.js          salas: lugares, bots, anfitrião, permissões
+  js/palpite-view.js    tela da Fodinha
+  js/maumau-view.js     tela do Mau-Mau
+  js/table.js           peças comuns das mesas de desenho
+  js/fun.js             arremessos, balões com voz, câmera e 3D
+  js/toons.js           gerador das caras (SVG)
+  lib/rooms.js          salas: lugares, bots, anfitrião, arremessos
+  lib/cast.js           personagens, visuais e bordões
   lib/poker.js          regras + bots do poker
   lib/truco.js          regras + bots + falas do truco
+  lib/palpite.js        regras + bots da Fodinha
+  lib/maumau.js         regras + bots do Mau-Mau
 test/                   simulações do motor e testes no navegador
 build.mjs               gera dist/ (minificado) para o deploy
 ```
