@@ -26,6 +26,7 @@ const PLAY = {
     const e = await P.$('#msEnd:not([disabled])'); if (e) await e.click();
   },
   async magnata(P) {
+    const sq = await P.$('.mg-sq.can-build'); if (sq && Math.random() < 0.5) { await sq.click({ force: true }); return; }
     for (const sel of ['[data-a="roll"]', '[data-a="buy"]', '[data-a="bail"]', '[data-a="end"]']) { const b = await P.$('.mg-act ' + sel + ':not([disabled])'); if (b) { await b.click(); break; } }
   },
 };

@@ -230,3 +230,6 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tile-misterio{background:radial-gradient(ellipse at 30% 20%,#7a4f35,#2a1a10 70%)}
 .tile-misterio .tile-art{font-size:38px;gap:4px;align-items:center}
 .tile-misterio .lupa{animation:tokbob 2.2s ease-in-out infinite}
+.tile-magnata{background:radial-gradient(ellipse at 30% 20%,#52b788,#1b4332 70%)}
+.tile-magnata .tile-art{font-size:38px;gap:4px;align-items:center}
+.tile-magnata .coin{animation:tokbob 1.8s ease-in-out infinite}

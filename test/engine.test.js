@@ -5,6 +5,7 @@ import { best } from '../public/lib/poker.js';
 import { trickResult } from '../public/lib/palpite.js';
 import { randomFleet as randomFleetN } from '../public/lib/naval.js';
 import * as MS from '../public/lib/misterio.js';
+import * as MG from '../public/lib/magnata.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -340,6 +341,41 @@ check('mistério: 40 partidas (1 humano + 3 bots) terminam', () => {
 });
 check('mistério: 15 partidas online 3 humanos + 3 bots', () => {
   for (let k = 0; k < 15; k++) { const r = simGeneric('misterio', { humans: 3, bots: 3, offline: false, timer: 20, onStep: misterioStep, maxSteps: 300000 }); assert.equal(r.status, 'ended'); }
+});
+
+const magnataStep = (room, v, send) => {
+  const g = v.g, R = room.g;
+  R.players.forEach(s => {
+    if (R.out.includes(s)) assert.equal(R.cash[s], 0, 'falido com grana');
+    else assert.ok(R.cash[s] >= 0, 'saldo negativo sem falir: ' + R.cash[s]);
+  });
+  Object.keys(R.owner).forEach(i => {
+    assert.ok(!R.out.includes(R.owner[i]), 'falido ainda tem imóvel');
+    assert.equal(MG.BOARD[i][1], 'prop', 'dono em casa que não é imóvel');
+  });
+  Object.keys(R.houses).forEach(i => {
+    if (!R.houses[i]) return;
+    assert.ok(R.houses[i] <= 3, 'casa demais');
+    assert.ok(R.owner[i] != null, 'casa sem dono');
+  });
+  if (g.can.bail && Math.random() < 0.3) send({ t: 'bail' });
+  else if (g.can.roll) send({ t: 'roll' });
+  else if (g.can.skip) send({ t: g.can.buy && Math.random() < 0.7 ? 'buy' : 'skip' });
+  else if (g.can.build.length && Math.random() < 0.5) send({ t: 'build', i: g.can.build[0] });
+  else if (g.can.end && Math.random() < 0.7) send({ t: 'end' });
+};
+check('patópolis: 40 partidas de 20 rodadas (1 humano + 3 bots)', () => {
+  let busts = 0;
+  for (let k = 0; k < 40; k++) {
+    const r = simGeneric('magnata', { onStep: magnataStep, maxSteps: 300000 });
+    assert.equal(r.status, 'ended'); assert.ok(r.g.winner != null); assert.equal(r.g.ranking.length, 4);
+    busts += r.g.out.length;
+  }
+  assert.ok(busts > 0, 'ninguém nunca vai à falência');
+});
+check('patópolis: sem limite termina por falência; 6 jogadores online', () => {
+  for (let k = 0; k < 10; k++) { const r = simGeneric('magnata', { settings: { rounds: 0 }, onStep: magnataStep, maxSteps: 600000 }); assert.equal(r.status, 'ended'); }
+  for (let k = 0; k < 10; k++) { const r = simGeneric('magnata', { humans: 3, bots: 3, offline: false, timer: 20, settings: { rounds: 12 }, onStep: magnataStep, maxSteps: 400000 }); assert.equal(r.status, 'ended'); }
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

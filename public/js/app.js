@@ -7,6 +7,7 @@ import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
 import * as palpiteView from './palpite-view.js';
 import * as maumauView from './maumau-view.js';
+import * as magnataView from './magnata-view.js';
 import * as misterioView from './misterio-view.js';
 import * as cidadeView from './cidade-view.js';
 import * as navalView from './naval-view.js';
@@ -15,9 +16,9 @@ import { toon } from './toons.js';
 import { LOOKS, lookOf } from '../lib/cast.js';
 import { applyCam, toggleCam, camMode } from './fun.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
@@ -250,6 +251,7 @@ const OPTS = {
   naval: [['lv', 'Dificuldade', [['f', 'Fácil · 8×8'], ['m', 'Médio · 14×14'], ['d', 'Difícil · 20×20']]]],
   cidade: [['size', 'Moradores', [[6, '6'], [8, '8 (2 assassinos)'], [10, '10 (2 assassinos)']]], ['debate', 'Tempo de debate', [[40, '40s'], [60, '1 min'], [120, '2 min']]]],
   misterio: [],
+  magnata: [['rounds', 'Rodadas', [[12, '12'], [20, '20'], [0, 'Sem limite']]]],
   maumau: [['target', 'Vence quem ganhar', [[1, '1 rodada'], [3, '3 rodadas'], [5, '5 rodadas']]]],
 };
 const TIMER = ['timer', 'Tempo por jogada', [[20, '20s'], [45, '45s'], [90, '90s'], [0, 'Sem limite']]];
@@ -295,6 +297,7 @@ function renderLobby(v) {
     : v.game === 'naval' ? `<p class="hint" style="margin:0 0 14px">Esconda sua frota, ache a do outro e afunde tudo primeiro. Acertou? Atira de novo. Errou? Passa a vez. Arraste os navios pra montar e toque num navio pra girar.</p>`
     : v.game === 'cidade' ? `<p class="hint" style="margin:0 0 14px">A cidade dorme e os papéis são secretos: assassinos matam de noite, o médico salva alguém e o xerife investiga. De dia todo mundo debate e vota em quem sai da cidade. Melhor com os amigos numa chamada de voz — e tem chat na mesa.</p>`
     : v.game === 'misterio' ? `<p class="hint" style="margin:0 0 14px">Alguém comeu o último pão de queijo! Um suspeito, um objeto e um cômodo estão escondidos no envelope. Na sua vez, dê um palpite: o próximo que tiver uma dessas cartas mostra só pra você. Anote no bloquinho e acuse quando tiver certeza — errou, tá fora!</p>`
+    : v.game === 'magnata' ? `<p class="hint" style="margin:0 0 14px">Compre imóveis da cidade, cobre aluguel de quem cair neles e construa casinhas quando tiver o grupo inteiro da mesma cor. Cuidado com as Fofocas e com a Lagoa! Ganha quem sobrar ou o mais rico no fim das rodadas.</p>`
     : v.game === 'maumau' ? `<p class="hint" style="margin:0 0 14px">Descarte por naipe ou valor. 8 é curinga, 2 faz o próximo comprar 2 (acumula), Dama pula e Ás inverte. Ficou com 1 carta? Grite MAU-MAU! — se esquecer e alguém pegar, compra 2.</p>`
     : `<p class="hint" style="margin:0 0 14px">De 2 a 6 na mesa. Quem fica sem fichas sai; ganha quem limpar a mesa.</p>`;
   $('rules').innerHTML = intro + opts.map(([k, label, list]) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}">
