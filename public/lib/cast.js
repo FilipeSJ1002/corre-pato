@@ -28,6 +28,49 @@ export const LOOKS = [
 ];
 export const lookById = id => (LOOKS.find(l => l.id === id) || LOOKS[0]);
 
+// ---- Editor de personagem ----
+// Peças que o jogador pode escolher. Tudo que chega de outro jogador passa por cleanLook():
+// só cores #rrggbb, estilos conhecidos e liga/desliga — nada de texto livre vai parar no SVG.
+export const PARTS = {
+  skins: ['#ffe0c4', '#f3cfa8', '#e8b48c', '#d9a273', '#c98b5a', '#a86b45', '#8d5a3b', '#6f4428', '#4a2c1a', '#9be564', '#8ecae6', '#cdb4db'],
+  hairs: [['bald', 'Careca'], ['buzz', 'Raspado'], ['slick', 'Lambido'], ['messy', 'Bagunçado'], ['spiky', 'Espetado'], ['mohawk', 'Moicano'], ['bob', 'Chanel'], ['long', 'Comprido'], ['pony', 'Rabo de cavalo'], ['braids', 'Tranças'], ['curly', 'Cacheado'], ['puff', 'Coque alto'], ['afro', 'Black power'], ['bun', 'Coque de vó']],
+  hairColors: ['#1b0f0a', '#3d2817', '#5b3a1e', '#7a3b1d', '#b5651d', '#e9c46a', '#e4e0da', '#8d7f73', '#ff5fa2', '#7b2cbf', '#3a86ff', '#38b000', '#e63946', '#ff9f1c'],
+  hats: [['', 'Nenhum'], ['cap', 'Boné'], ['beanie', 'Gorro'], ['straw', 'Chapéu de palha'], ['cowboy', 'Caubói'], ['crown', 'Coroa'], ['party', 'Festa'], ['chef', 'Cozinheiro'], ['halo', 'Auréola'], ['horns', 'Chifrinhos']],
+  colors: ['#e63946', '#ff9f1c', '#ffd60a', '#38b000', '#2a9d8f', '#4cc9f0', '#3a86ff', '#4361ee', '#7b2cbf', '#ff5fa2', '#f8f9fa', '#111111', '#8d5a3b', '#f4a261'],
+  eyes: [['', 'Nada'], ['glasses', 'Óculos'], ['shades', 'Óculos escuros'], ['monocle', 'Monóculo'], ['patch', 'Tapa-olho']],
+  face: [['stache', 'Bigode'], ['beard', 'Barba'], ['goatee', 'Cavanhaque'], ['freckles', 'Sardas'], ['nose', 'Nariz de palhaço'], ['lipstick', 'Batom'], ['earrings', 'Brincos']],
+  outfit: [['tie', 'Gravata', 1], ['scarf', 'Cachecol', 1], ['stripe', 'Listra', 1], ['band', 'Faixa na testa', 1], ['chain', 'Corrente'], ['pearls', 'Colar de pérolas'], ['flower', 'Florido'], ['phones', 'Fone de ouvido']],
+};
+const HEX = /^#[0-9a-f]{6}$/i;
+const FLAGS = ['glasses', 'shades', 'monocle', 'patch', 'stache', 'beard', 'goatee', 'freckles', 'nose', 'lipstick', 'earrings', 'chain', 'pearls', 'flower', 'phones'];
+const COLOR_KEYS = ['cap', 'hatc', 'tie', 'scarf', 'stripe', 'band'];
+const HAIR_IDS = [...PARTS.hairs.map(h => h[0]), 'cap'];
+const HAT_IDS = PARTS.hats.map(h => h[0]);
+export function cleanLook(o) {
+  if (!o || typeof o !== 'object') return null;
+  const L = {
+    skin: HEX.test(o.skin) ? o.skin : PARTS.skins[2],
+    hair: HAIR_IDS.includes(o.hair) ? o.hair : 'messy',
+    hc: HEX.test(o.hc) ? o.hc : PARTS.hairColors[1],
+    shirt: HEX.test(o.shirt) ? o.shirt : PARTS.colors[6],
+  };
+  if (HAT_IDS.includes(o.hat) && o.hat) L.hat = o.hat;
+  for (const k of COLOR_KEYS) if (HEX.test(o[k])) L[k] = o[k];
+  for (const k of FLAGS) if (o[k]) L[k] = 1;
+  return L;
+}
+// av: id de um visual pronto, ou um personagem montado (objeto).
+export const cleanAv = av => (av && typeof av === 'object' ? cleanLook(av) : LOOKS.some(l => l.id === av) ? av : LOOKS[0].id);
+export function randomLook() {
+  const p = a => a[Math.random() * a.length | 0];
+  const L = { skin: p(PARTS.skins.slice(0, 9)), hair: p(PARTS.hairs)[0], hc: p(PARTS.hairColors), shirt: p(PARTS.colors) };
+  if (Math.random() < 0.45) { L.hat = p(PARTS.hats.slice(1))[0]; L.hatc = p(PARTS.colors); }
+  const eye = p(PARTS.eyes)[0]; if (eye && Math.random() < 0.6) L[eye] = 1;
+  for (const [k] of PARTS.face) if (Math.random() < 0.18) L[k] = 1;
+  for (const [k, , col] of PARTS.outfit) if (Math.random() < 0.16) L[k] = col ? p(PARTS.colors) : 1;
+  return cleanLook(L);
+}
+
 // Bordões por situação. {a} = alvo.
 const L = {
   hello: {
@@ -88,7 +131,12 @@ export function say(ch, kind, tgtName) {
 
 // Bot desconhecido no CAST (ex.: humano que saiu e virou bot) usa uma voz neutra.
 export const voiceOf = ch => (CAST[ch] ? CAST[ch].voice : 0);
-export const lookOf = (seat) => (seat?.ch && CAST[seat.ch] ? CAST[seat.ch].look : seat?.av ? lookById(seat.av).look : LOOKS[0].look);
+export const lookOf = (seat) => {
+  if (seat?.ch && CAST[seat.ch]) return CAST[seat.ch].look;
+  const av = seat?.av;
+  if (av && typeof av === 'object') return cleanLook(av);
+  return av ? lookById(av).look : LOOKS[0].look;
+};
 
 export const THROWABLES = [
   { id: 'tomate', e: '🍅', name: 'Tomate' },

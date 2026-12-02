@@ -38,6 +38,10 @@ function hairBack(L) {
     case 'bob': return `<path d="M24 50q-3-30 26-31q29 1 26 31v14q-6 4-10 0V44H34v20q-4 4-10 0z" fill="${c}"/>`;
     case 'puff': return `<circle cx="50" cy="22" r="22" fill="${c}"/>`;
     case 'curly': return [26, 36, 50, 64, 74, 22, 78].map((x, i) => `<circle cx="${x}" cy="${i > 4 ? 46 : i % 2 ? 22 : 26}" r="${i > 4 ? 8 : 10}" fill="${c}"/>`).join('');
+    case 'long': return `<path d="M25 46q-2-27 25-28q27 1 25 28v34q-6 5-11 0V46H36v34q-5 5-11 0z" fill="${c}"/>`;
+    case 'pony': return `<path d="M68 28q20 2 17 26q-2 12-9 17q3-16-8-25z" fill="${c}"/><circle cx="70" cy="30" r="4" fill="#ff5fa2"/>`;
+    case 'afro': return `<circle cx="50" cy="38" r="31" fill="${c}"/>`;
+    case 'braids': return `<path d="M27 44q-5 16-1 34M73 44q5 16 1 34" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="5 2.2"/><circle cx="26" cy="80" r="3" fill="#ffd60a"/><circle cx="74" cy="80" r="3" fill="#ffd60a"/>`;
     default: return '';
   }
 }
@@ -52,6 +56,13 @@ function hairFront(L) {
     case 'slick': return `<path d="M27 43q-2-23 23-23t23 23q-3-9-12-12q-12 4-34 12z" fill="${c}"/><path d="M40 25q10-3 20 0" stroke="#ffffff44" stroke-width="2" fill="none"/>`;
     case 'messy': return `<path d="M27 42l2-12 5 5 3-12 6 8 5-11 5 10 6-9 3 12 6-5 2 14q-10-8-22-8t-21 8z" fill="${c}"/>`;
     case 'puff': return `<path d="M28 40q0-18 22-18t22 18q-9-7-22-7t-22 7z" fill="${c}"/>`;
+    case 'long': return `<path d="M27 44q-1-22 23-22t23 22q-10-12-23-12t-23 12z" fill="${c}"/>`;
+    case 'mohawk': return `<path d="M28.5 44q0-20 21.5-21t21.5 21" stroke="${c}" stroke-opacity=".35" stroke-width="4" fill="none"/><path d="M44 34l-3-19 5 4 2-11 3 9 3-9 2 11 5-4-3 19z" fill="${c}"/>`;
+    case 'spiky': return `<path d="M27 42l-1-16 8 6 1-15 8 9 7-14 7 14 8-9 1 15 8-6-1 16q-10-9-23-9t-23 9z" fill="${c}"/>`;
+    case 'pony': return `<path d="M27 43q-1-22 23-22t23 22q-6-12-23-13q-17 1-23 13z" fill="${c}"/>`;
+    case 'afro': return `<path d="M27 40q0-17 23-17t23 17q-10-6-23-6t-23 6z" fill="${c}"/>`;
+    case 'braids': return `<path d="M27 43q-1-22 23-22t23 22q-8-10-22-12l-1 6-1-6q-14 2-22 12z" fill="${c}"/>`;
+    case 'buzz': return `<path d="M27.5 44q-1-21 22.5-21t22.5 21q-9-9-22.5-9t-22.5 9z" fill="${c}" opacity=".7"/>`;
     default: return '';
   }
 }
@@ -63,6 +74,8 @@ function extras(L, e) {
   if (L.earrings) s += `<circle cx="27" cy="58" r="2.6" fill="#ffd60a"/><circle cx="73" cy="58" r="2.6" fill="#ffd60a"/>`;
   if (L.phones) s += `<path d="M24 50q0-30 26-30t26 30" stroke="#222" stroke-width="4" fill="none"/><rect x="19" y="44" width="9" height="15" rx="4" fill="#ff5fa2"/><rect x="72" y="44" width="9" height="15" rx="4" fill="#ff5fa2"/>`;
   if (L.band) s += `<path d="M27 36q23-9 46 0v5q-23-9-46 0z" fill="${L.band}"/>`;
+  if (L.patch) s += `<path d="M28 41l44-8" stroke="${DK}" stroke-width="2"/><ellipse cx="39" cy="47" rx="7.5" ry="7" fill="#111"/>`;
+  if (L.monocle) s += `<circle cx="61" cy="47" r="8" fill="#ffffff22" stroke="#d4a017" stroke-width="2.2"/><path d="M68.5 50q5 12 0 24" stroke="#d4a017" stroke-width="1.2" fill="none"/>`;
   return s;
 }
 function body(L) {
@@ -72,6 +85,30 @@ function body(L) {
   if (L.pearls) s += [40, 45, 50, 55, 60].map((x, i) => `<circle cx="${x}" cy="${81 + (i === 2 ? 2 : i % 4 ? 1 : 0)}" r="2" fill="#fffaf0" stroke="#0002" stroke-width=".4"/>`).join('');
   if (L.flower) s += [[24, 90], [74, 88], [62, 97]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#e63946"/><circle cx="${x}" cy="${y}" r="1.3" fill="#fff"/>`).join('');
   if (L.stripe) s += `<path d="M30 82l40 0v4H30z" fill="${L.stripe}"/>`;
+  if (L.scarf) s += `<path d="M35 75q15 9 30 0v7q-15 9-30 0z" fill="${L.scarf}" stroke="#0002"/><path d="M56 81l5 15h-8z" fill="${L.scarf}" stroke="#0002"/>`;
+  return s;
+}
+
+function hat(L) {
+  const c = L.hatc || '#e63946';
+  switch (L.hat) {
+    case 'cap': return `<path d="M27 38q0-19 23-19t23 19z" fill="${c}"/><path d="M50 37q16-3 32 3q-3 4-12 3q-10-3-20-1z" fill="${c}" stroke="#0002"/><circle cx="50" cy="20" r="2" fill="#0003"/>`;
+    case 'beanie': return `<path d="M26 38q0-23 24-23t24 23z" fill="${c}"/><rect x="25" y="33" width="50" height="9" rx="4.5" fill="${c}" stroke="#0003"/><path d="M32 36v4M38 36v4M44 36v4M50 36v4M56 36v4M62 36v4M68 36v4" stroke="#0002" stroke-width="2"/><circle cx="50" cy="14" r="5.5" fill="#fffdf5" stroke="#0002"/>`;
+    case 'cowboy': return `<ellipse cx="50" cy="31" rx="37" ry="7" fill="${c}" stroke="#0003"/><path d="M34 31q-1-20 7-23q5 3 9 0q4 3 9 0q8 3 7 23z" fill="${c}" stroke="#0003"/><path d="M34.5 26h31v4h-31z" fill="#0005"/>`;
+    case 'straw': return `<ellipse cx="50" cy="31" rx="35" ry="7.5" fill="#e9c46a" stroke="#a5832e"/><path d="M35 31q0-17 15-17t15 17z" fill="#e9c46a" stroke="#a5832e"/><path d="M35.3 26q14.7 4 29.4 0v4.5q-14.7 4-29.4 0z" fill="${c}"/><path d="M24 33l-4 3M76 33l4 3M30 35l-2 4" stroke="#a5832e" stroke-width="1.4"/>`;
+    case 'crown': return `<path d="M31 33l-3-18 10 8 12-13 12 13 10-8-3 18z" fill="#ffd60a" stroke="${DK}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="50" cy="22" r="2.6" fill="${c}"/><circle cx="38" cy="27" r="1.8" fill="#4cc9f0"/><circle cx="62" cy="27" r="1.8" fill="#38b000"/>`;
+    case 'party': return `<g transform="rotate(-12 50 26)"><path d="M38 30l12-28 12 28z" fill="${c}" stroke="#0003"/><path d="M41.5 22l17-2M45 13l10-1" stroke="#fff9" stroke-width="3"/><circle cx="50" cy="2.5" r="4.2" fill="#ffd60a"/></g>`;
+    case 'chef': return `<path d="M33 31v-9q-9-2-7-11q3-7 11-4q3-9 13-8q10-1 13 8q8-3 11 4q2 9-7 11v9z" fill="#fffdf5" stroke="#0003"/><rect x="33" y="27" width="34" height="8" rx="2" fill="#fffdf5" stroke="#0003"/>`;
+    case 'halo': return `<ellipse cx="50" cy="12" rx="16" ry="4.5" fill="none" stroke="#ffd60a" stroke-width="3.5"/>`;
+    case 'horns': return `<path d="M33 30q-8-8-5-20q4 9 11 13zM67 30q8-8 5-20q-4 9-11 13z" fill="${c}" stroke="#0003"/>`;
+    default: return '';
+  }
+}
+function face(L) {
+  let s = '';
+  if (L.goatee) s += `<path d="M43 69q7 10 14 0q-2 6-7 8q-5-2-7-8z" fill="${L.hc === '#e4e0da' ? '#cfc8bf' : L.hc}"/>`;
+  if (L.freckles) s += [[33, 56], [37, 59], [35, 61], [63, 56], [67, 59], [65, 61]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="#a0522d99"/>`).join('');
+  if (L.nose) s += `<circle cx="50" cy="54" r="5.2" fill="#e63946" stroke="#9d0208" stroke-width=".8"/><circle cx="48.4" cy="52.4" r="1.5" fill="#fff9"/>`;
   return s;
 }
 
@@ -79,5 +116,5 @@ export function toon(look, e = 'none') {
   const L = look;
   const lip = L.lipstick ? '#c1121f' : DK;
   const hitFx = e === 'hit' ? `<g class="stars"><text x="20" y="22" font-size="11">⭐</text><text x="68" y="18" font-size="9">✨</text><text x="74" y="34" font-size="8">⭐</text></g>` : '';
-  return `<svg viewBox="0 0 100 100" aria-hidden="true">${body(L)}${hairBack(L)}<circle cx="27" cy="52" r="5" fill="${L.skin}"/><circle cx="73" cy="52" r="5" fill="${L.skin}"/><ellipse cx="50" cy="48" rx="23" ry="26" fill="${L.skin}"/><path d="M58 24q16 12 10 34q-5 12-18 16q16-14 8-50z" fill="#0000001a"/><circle cx="36" cy="58" r="4" fill="#e2566b33"/><circle cx="64" cy="58" r="4" fill="#e2566b33"/>${hairFront(L)}${L.beard ? `<path d="M28 50q0 26 22 26t22-26q-3 12-10 15q-5-6-12-6t-12 6q-7-3-10-15z" fill="${L.hc}"/>` : ''}${eyes(e)}${brows(e, L.hc)}<path d="M50 50q-3 6 0 7q2 0 3-1" ${st(1.8)}/>${mouth(e, lip)}${extras(L, e)}${hitFx}</svg>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${body(L)}${hairBack(L)}<circle cx="27" cy="52" r="5" fill="${L.skin}"/><circle cx="73" cy="52" r="5" fill="${L.skin}"/><ellipse cx="50" cy="48" rx="23" ry="26" fill="${L.skin}"/><path d="M58 24q16 12 10 34q-5 12-18 16q16-14 8-50z" fill="#0000001a"/><circle cx="36" cy="58" r="4" fill="#e2566b33"/><circle cx="64" cy="58" r="4" fill="#e2566b33"/>${hairFront(L)}${L.beard ? `<path d="M28 50q0 26 22 26t22-26q-3 12-10 15q-5-6-12-6t-12 6q-7-3-10-15z" fill="${L.hc}"/>` : ''}${eyes(e)}${brows(e, L.hc)}<path d="M50 50q-3 6 0 7q2 0 3-1" ${st(1.8)}/>${mouth(e, lip)}${face(L)}${extras(L, e)}${hat(L)}${hitFx}</svg>`;
 }

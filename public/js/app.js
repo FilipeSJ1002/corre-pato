@@ -13,7 +13,8 @@ import * as cidadeView from './cidade-view.js';
 import * as navalView from './naval-view.js';
 import * as ludoView from './ludo-view.js';
 import { toon } from './toons.js';
-import { LOOKS, lookOf } from '../lib/cast.js';
+import { LOOKS, lookOf, cleanLook } from '../lib/cast.js';
+import { openEditor } from './editor.js';
 import { applyCam, toggleCam, camMode } from './fun.js';
 
 const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView };
@@ -22,7 +23,11 @@ const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau:
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
+let customLook = cleanLook(store.get('mv_look'));
 let avatar = store.get('mv_av') || LOOKS[Math.random() * LOOKS.length | 0].id;
+if (avatar === 'custom' && !customLook) avatar = LOOKS[0].id;
+// o que vai pra sala: o id de um visual pronto ou o personagem montado
+const avPayload = () => (avatar === 'custom' ? customLook : avatar);
 const seenFeed = new Set();
 const baseTitle = document.title;
 
@@ -70,7 +75,7 @@ function teardown(keep) {
 }
 
 async function createOffline(game) {
-  const { room, pid, token } = createRoom({ code: 'SOLO', game, name: nick(), av: avatar, offline: true });
+  const { room, pid, token } = createRoom({ code: 'SOLO', game, name: nick(), av: avPayload(), offline: true });
   if (GAMES[game].info.fullTable) handle(room, { op: 'fillBots', pid, token });
   else for (let k = 1; k < Math.min(4, room.seats.length); k++) handle(room, { op: 'addBot', pid, token, seat: k });
   attach(new HostSession({ room, pid, token, online: false }));
@@ -81,7 +86,7 @@ async function createOnline(game) {
   const done = busy($('create'), 'Abrindo a sala…');
   try {
     for (let attempt = 0; ; attempt++) {
-      const { room, pid, token } = createRoom({ code: newCode(), game, name: nick(), av: avatar });
+      const { room, pid, token } = createRoom({ code: newCode(), game, name: nick(), av: avPayload() });
       const s = new HostSession({ room, pid, token, online: true });
       try { await s.listen(); attach(s); break; }
       catch (e) { s.close(); if (!e.taken || attempt > 4) throw e; }
@@ -105,7 +110,7 @@ async function joinOnline(code) {
   code = normCode(code);
   if (code.length !== 4) { toast('O código tem 4 letras', 'err'); $('code').focus(); return; }
   const done = busy($('join'), 'Entrando…');
-  const s = new GuestSession({ code, name: nick(), av: avatar, saved: store.get('mv_guest_' + code) });
+  const s = new GuestSession({ code, name: nick(), av: avPayload(), saved: store.get('mv_guest_' + code) });
   s.onView = v => { if (session === s) onView(v); else first = v; };
   let first = null;
   try {
@@ -357,13 +362,28 @@ document.querySelectorAll('[data-leave]').forEach(b => {
 
 // ---------- menu ----------
 function renderAvatars() {
-  $('avatars').innerHTML = LOOKS.map(l => `<button role="radio" aria-checked="${l.id === avatar}" data-av="${l.id}" title="${l.name}" aria-label="${l.name}">${toon(l.look, l.id === avatar ? 'laugh' : 'none')}</button>`).join('');
+  const mine = avatar === 'custom';
+  $('avatars').innerHTML = (customLook ? `<button role="radio" class="custom" aria-checked="${mine}" data-av="custom" title="Seu personagem" aria-label="Seu personagem">${toon(customLook, mine ? 'laugh' : 'none')}</button>` : '')
+    + LOOKS.map(l => `<button role="radio" aria-checked="${l.id === avatar}" data-av="${l.id}" title="${l.name}" aria-label="${l.name}">${toon(l.look, l.id === avatar ? 'laugh' : 'none')}</button>`).join('')
+    + `<button class="make" data-edit title="Montar meu personagem" aria-label="Montar meu personagem">✏️<small>${customLook ? 'Editar' : 'Criar'}</small></button>`;
+}
+async function editLook() {
+  const base = customLook || (LOOKS.find(l => l.id === avatar) || LOOKS[0]).look;
+  const look = await openEditor(base);
+  if (!look) return;
+  customLook = look; avatar = 'custom';
+  store.set('mv_look', look); store.set('mv_av', avatar);
+  renderAvatars();
+  if (session) send('look', { av: look });
+  toast('Personagem salvo! 🦆');
 }
 $('avatars').addEventListener('click', e => {
+  if (e.target.closest('[data-edit]')) { editLook(); return; }
   const b = e.target.closest('[data-av]');
   if (!b) return;
   avatar = b.dataset.av; store.set('mv_av', avatar); renderAvatars();
 });
+$('editLook').addEventListener('click', editLook);
 function renderMenu() {
   renderAvatars();
   document.querySelectorAll('.game-tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.game === selected));

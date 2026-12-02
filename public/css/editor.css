@@ -1,0 +1,30 @@
+/* Editor de personagem (diálogo) e botões extras do seletor de personagem no menu. */
+.avatars .make{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:20px;line-height:1;color:var(--brass);border:2px dashed var(--line2);background:#0f261c}
+.avatars .make small{font-size:9px;font-weight:800;letter-spacing:.02em;margin-top:2px}
+.avatars .custom{position:relative}
+.seat-acts{gap:8px;flex-wrap:wrap}
+
+.look-ed{max-width:min(96vw,560px);width:100%;padding:16px 18px 18px;max-height:94vh;overflow:auto}
+.le-head{display:flex;align-items:center;justify-content:space-between}
+.le-head h2{margin:0}
+.le-x{border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;padding:4px 8px}
+.le-top{display:flex;align-items:center;justify-content:center;gap:16px;margin:8px 0 10px}
+.le-prev{width:150px;height:150px;border-radius:50%;overflow:hidden;padding:0;border:4px solid var(--brass);background:radial-gradient(circle at 50% 35%,#bde0fe,#8ecae6);cursor:pointer;box-shadow:0 8px 0 #0006;transition:transform .15s}
+.le-prev:active{transform:scale(.96)}
+.le-prev svg{display:block;width:100%;height:100%}
+.le-side{display:flex;flex-direction:column;gap:8px}
+.le-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:10px;scrollbar-width:none}
+.le-tabs button{flex:1;min-width:64px;border:0;background:none;color:var(--mute);font:700 14px Outfit,sans-serif;padding:8px 6px;border-bottom:3px solid transparent;cursor:pointer}
+.le-tabs button[aria-selected="true"]{color:var(--brass);border-color:var(--brass)}
+.le-body h3{font:700 12px Outfit,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:10px 0 6px}
+.le-body{min-height:220px}
+.le-row{display:flex;flex-wrap:wrap;gap:7px}
+.le-sw{width:32px;height:32px;border-radius:50%;border:3px solid #0006;background:var(--c);cursor:pointer;padding:0;transition:transform .12s}
+.le-sw.on{border-color:#fff;transform:scale(1.15);box-shadow:0 0 0 2px var(--brass)}
+.le-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.le-chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:14px;border:2px solid var(--line);background:#0f261c;color:var(--ink);font:600 12px Outfit,sans-serif;cursor:pointer;text-align:center;line-height:1.1}
+.le-chip .mini{width:52px;height:52px;border-radius:50%;overflow:hidden;background:#8ecae6;display:block}
+.le-chip .mini svg{display:block;width:100%;height:100%}
+.le-chip.on{border-color:var(--brass);background:#2a3a1a;color:var(--brass-hi)}
+.le-foot{margin-top:14px}
+@media (max-width:480px){.le-prev{width:120px;height:120px}.le-grid{grid-template-columns:repeat(3,1fr)}.le-sw{width:30px;height:30px}}

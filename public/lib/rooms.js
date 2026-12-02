@@ -11,9 +11,7 @@ import * as cidade from './cidade.js';
 import * as naval from './naval.js';
 import * as ludo from './ludo.js';
 import { rid, cleanName, isAuto, seatName, fail } from './util.js';
-import { LOOKS, THROWABLES, CAST, say as castSay } from './cast.js';
-
-const cleanAv = av => (LOOKS.some(l => l.id === av) ? av : LOOKS[0].id);
+import { THROWABLES, CAST, cleanAv, say as castSay } from './cast.js';
 
 export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata };
 export const REACTIONS = ['👏', '😂', '😱', '😡', '🤔', '🔥'];
@@ -94,6 +92,7 @@ export function handle(room, msg, now = Date.now()) {
 
   switch (op) {
     case 'sync': break;
+    case 'look': me.av = cleanAv(msg.av); changed = true; break;
     case 'back': if (me.afk || me.strikes) { me.afk = false; me.strikes = 0; changed = true; } break;
     case 'react': {
       const e = REACTIONS.includes(msg.e) ? msg.e : null;
