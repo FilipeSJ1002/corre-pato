@@ -4,6 +4,7 @@ import { createRoom, handle, tick, nextAt, viewFor } from '../public/lib/rooms.j
 import { best } from '../public/lib/poker.js';
 import { trickResult } from '../public/lib/palpite.js';
 import { randomFleet as randomFleetN } from '../public/lib/naval.js';
+import * as MS from '../public/lib/misterio.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -319,6 +320,26 @@ check('cidade dorme: 30 partidas de 8 (1 humano + 7 bots)', () => {
 });
 check('cidade dorme: 15 partidas de 6 e 10 online', () => {
   for (const size of [6, 10]) for (let k = 0; k < 8; k++) { const r = simGeneric('cidade', { humans: 3, bots: size - 3, offline: false, timer: 20, settings: { size }, onStep: cidadeStep, maxSteps: 300000 }); assert.equal(r.status, 'ended'); }
+});
+
+const misterioStep = (room, v, send) => {
+  const g = v.g, R = room.g, me = v.me.seat;
+  g.hands.forEach((h, i) => { if (i !== me) assert.equal(typeof h, 'number', 'mão alheia vazou (mistério)'); });
+  if (g.sugg && g.sugg.shown && typeof g.sugg.shown === 'string') assert.ok(me === g.sugg.by || me === g.sugg.shower, 'carta mostrada vazou');
+  assert.equal(g.secret, R.phase === 'over' ? R.secret : null, 'envelope vazou');
+  const pick = a => a[Math.random() * a.length | 0];
+  if (g.can.show) send({ t: 'show', card: pick(g.can.show) });
+  else if (g.can.suggest && Math.random() < 0.7) send({ t: 'suggest', s: pick(MS.SUSPECTS.map(x => 's:' + x[0])), i: pick(MS.ITEMS.map(x => 'i:' + x[0])), p: pick(MS.PLACES.map(x => 'p:' + x[0])) });
+  else if (g.can.end && Math.random() < 0.8) send({ t: 'end' });
+  else if (g.can.accuse && Math.random() < 0.02) send({ t: 'accuse', s: pick(MS.SUSPECTS.map(x => 's:' + x[0])), i: pick(MS.ITEMS.map(x => 'i:' + x[0])), p: pick(MS.PLACES.map(x => 'p:' + x[0])) });
+};
+check('mistério: 40 partidas (1 humano + 3 bots) terminam', () => {
+  let solved = 0;
+  for (let k = 0; k < 40; k++) { const r = simGeneric('misterio', { onStep: misterioStep, maxSteps: 200000 }); assert.equal(r.status, 'ended'); if (r.g.winner != null) solved++; }
+  assert.ok(solved >= 30, 'pouca gente resolve: ' + solved);
+});
+check('mistério: 15 partidas online 3 humanos + 3 bots', () => {
+  for (let k = 0; k < 15; k++) { const r = simGeneric('misterio', { humans: 3, bots: 3, offline: false, timer: 20, onStep: misterioStep, maxSteps: 300000 }); assert.equal(r.status, 'ended'); }
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

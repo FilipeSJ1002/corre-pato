@@ -227,3 +227,6 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tile-cidade{background:linear-gradient(#0b1026,#2a2e5e)}
 .tile-cidade .tile-art{font-size:38px;gap:6px;align-items:center}
 .tile-cidade .knife{animation:tokbob 1.8s ease-in-out infinite}
+.tile-misterio{background:radial-gradient(ellipse at 30% 20%,#7a4f35,#2a1a10 70%)}
+.tile-misterio .tile-art{font-size:38px;gap:4px;align-items:center}
+.tile-misterio .lupa{animation:tokbob 2.2s ease-in-out infinite}

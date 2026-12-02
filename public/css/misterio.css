@@ -1,0 +1,66 @@
+/* Mistério do Pão de Queijo: casa de vó, piso de taco, cartas de papel e bloquinho. Escopado em .ms. */
+body[data-game="misterio"]{background:radial-gradient(ellipse at 50% 0%,#5a3b2a,#2a1a10 70%) fixed,#2a1a10}
+.ms{--ink2:#1a0d04;max-width:900px;margin:0 auto;position:relative;color:#fff}
+.ms-players{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ms-pl{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 8px;border-radius:16px;background:#ffffff12;border:3px solid transparent;min-width:86px}
+.ms-pl .toon{width:52px;height:52px;border-radius:50%;overflow:hidden;padding:0;border:3px solid #2a1a10;background:#9bd1e5;cursor:pointer}
+.ms-pl .toon svg{display:block;width:100%;height:100%}
+.ms-pl b{font-size:13px;max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-pl small{font-size:11px;color:#e6d6b8}
+.ms-pl.act{border-color:#ffd60a;background:#ffd60a22}
+.ms-pl.showing{border-color:#ff8fa3;animation:ms-wig .6s ease infinite alternate}
+@keyframes ms-wig{to{transform:rotate(3deg)}}
+.ms-pl.out{opacity:.45;filter:grayscale(.8)}
+.ms-msg{text-align:center;margin:12px auto 8px;font:400 19px/1.25 'Lilita One',Outfit,sans-serif;color:#ffd60a;text-shadow:0 2px 0 #000;max-width:720px}
+.ms-house{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:6px solid #2a1a10;border-radius:18px;overflow:hidden;background:#2a1a10;box-shadow:0 14px 0 #1a0f08,0 30px 40px #000a;max-width:760px;margin:0 auto}
+body[data-cam="3d"] .ms-house{transform:perspective(1100px) rotateX(20deg);transform-origin:50% 70%}
+.ms-room{position:relative;min-height:120px;border:0;border-right:4px solid #2a1a10;border-bottom:4px solid #2a1a10;background:repeating-linear-gradient(90deg,#c98b5a 0 22px,#b97a4a 22px 44px);color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;cursor:default;font-family:inherit}
+.ms-room:nth-child(2){background:#7cc16f}
+.ms-room:nth-child(5){background:repeating-conic-gradient(#e9f5ff 0 25%,#bfe0f5 0 50%) 0 0/24px 24px}
+.ms-room:nth-child(3){background:#8d8d8d}
+.ms-room .e{font-size:34px;filter:drop-shadow(0 3px 0 #0005)}
+.ms-room b{background:#fffdf5;border:3px solid #2a1a10;border-radius:10px;padding:0 8px;font-size:13px}
+.ms-room .tok{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;min-height:30px}
+.ms-room .tok i{width:28px;height:28px;border-radius:50%;overflow:hidden;border:2px solid #2a1a10;background:#9bd1e5}
+.ms-room .tok i svg{display:block;width:100%;height:100%}
+.ms-house.pickable .ms-room{cursor:pointer}
+.ms-house.pickable .ms-room:hover{filter:brightness(1.1)}
+.ms-room.on{box-shadow:inset 0 0 0 6px #ffd60a}
+.ms-room.hot{animation:ms-hot 1s ease infinite alternate}
+@keyframes ms-hot{to{box-shadow:inset 0 0 0 6px #ff8fa3}}
+.ms-panel{margin:16px auto 0;max-width:760px}
+.ms-pick{background:#fffdf5;color:var(--ink2);border:4px solid #2a1a10;border-radius:18px;padding:12px;box-shadow:0 6px 0 #2a1a10;display:grid;gap:6px}
+.ms-pick>b{font:400 18px 'Lilita One',sans-serif}
+.ms-pick .row{gap:6px}
+.ms-pick .hint{margin:0;color:#8a5a3a}
+.ms-opt{display:flex;flex-direction:column;align-items:center;gap:2px;width:84px;padding:6px 4px;border-radius:12px;border:3px solid #2a1a10;background:#fff;cursor:pointer;font:700 11px Outfit,sans-serif;color:var(--ink2);box-shadow:0 3px 0 #2a1a10}
+.ms-opt svg{width:44px;height:44px;border-radius:50%;background:#9bd1e5}
+.ms-opt .e{font-size:30px;line-height:44px}
+.ms-opt.on{background:#ffd60a;transform:translateY(-3px)}
+.ms-show,.ms-reveal{background:#fffdf5;color:var(--ink2);border:4px solid #2a1a10;border-radius:18px;padding:12px;box-shadow:0 6px 0 #2a1a10;text-align:center;display:grid;gap:8px;justify-items:center}
+.ms-show button{border:0;background:none;padding:0;cursor:pointer}
+.ms-show button:hover .ms-card{transform:translateY(-6px)}
+.ms-card{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:88px;height:118px;border-radius:12px;border:3px solid #2a1a10;background:#fffdf5;color:var(--ink2);box-shadow:0 4px 0 #2a1a10;padding:6px;text-align:center;transition:transform .15s;vertical-align:top;margin:3px}
+.ms-card.s{background:#ffe8f0}.ms-card.i{background:#e8f4ff}.ms-card.p{background:#eaffe5}
+.ms-card svg{width:58px;height:58px;border-radius:50%;background:#9bd1e5}
+.ms-card .e{font-size:44px;line-height:1}
+.ms-card b{font-size:12px;line-height:1.1}
+.ms-card.big{transform:scale(1.25);margin:16px;animation:ms-pop .5s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes ms-pop{from{transform:scale(.2) rotate(-20deg)}}
+.ms-hand{margin:18px auto 0;max-width:760px;text-align:center}
+.ms-hand h3,.ms-notes summary{font:400 18px 'Lilita One',sans-serif;color:#ffd60a;margin:0 0 6px}
+.ms-notes{margin:14px auto 0;max-width:760px;background:repeating-linear-gradient(#fffdf5 0 26px,#cfe3ff 26px 27px);color:var(--ink2);border:4px solid #2a1a10;border-radius:14px;padding:8px 12px}
+.ms-notes summary{color:#d62839;cursor:pointer}
+.ms-notes>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ms-notes h4{margin:4px 0;font-size:13px;color:#8a5a3a}
+.ms-n{display:flex;justify-content:space-between;width:100%;border:0;background:none;font:600 13px Outfit,sans-serif;color:var(--ink2);padding:3px 2px;cursor:pointer;text-align:left;border-bottom:1px dashed #0002}
+.ms-n i{font-style:normal;font-weight:800}
+.ms-n.mine,.ms-n.seen,.ms-n.x{text-decoration:line-through;opacity:.55}
+.ms-n.ok{color:#38b000}.ms-n.q{color:#ff7b00}
+.ms-notes small{display:block;margin-top:6px;color:#8a5a3a}
+.ms .log{list-style:none;margin:14px auto 0;padding:0;color:#e6d6b8;font-size:13px;text-align:center}
+.ms-over{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#000a;padding:16px}
+.ms-over .box{background:#fffdf5;color:var(--ink2);border:4px solid #2a1a10;border-radius:22px;padding:18px;text-align:center;box-shadow:0 8px 0 #2a1a10;max-width:440px}
+.ms-over h2{font:400 30px 'Lilita One',sans-serif;color:#d62839;margin:0}
+.ms .tb-stamp{position:fixed}
+@media (max-width:600px){.ms-room{min-height:96px}.ms-room .e{font-size:26px}.ms-opt{width:70px}.ms-notes>div{grid-template-columns:1fr}.ms-card{width:76px;height:104px}}
