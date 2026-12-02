@@ -236,3 +236,10 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .games .cat{grid-column:1/-1;margin:8px 0 -6px;font:400 21px 'Lilita One',Outfit,sans-serif;color:#ffd60a;text-shadow:0 2px 0 #0008;letter-spacing:.02em}
 .games .cat:first-child{margin-top:0}
 .brand .install{margin-top:10px}
+.tile-rabisco{background:linear-gradient(135deg,#fdf6e3 0 55%,#ffe08a);color:#2b1a08}
+.tile-rabisco .tile-text span{color:#5b4320}
+.tile-rabisco .tile-art{font-size:38px;gap:4px;align-items:center}
+.tile-rabisco .pencil{animation:rbDoodle 1.4s ease-in-out infinite}
+.tile-rabisco .duck{animation:tokbob 2.4s ease-in-out infinite}
+@keyframes rbDoodle{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(6px,-4px) rotate(8deg)}50%{transform:translate(-4px,3px) rotate(-6deg)}75%{transform:translate(4px,4px) rotate(4deg)}}
+.tile-rabisco .tile-text b{color:#2b1a08}

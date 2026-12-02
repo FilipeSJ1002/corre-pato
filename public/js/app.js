@@ -7,6 +7,7 @@ import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
 import * as palpiteView from './palpite-view.js';
 import * as maumauView from './maumau-view.js';
+import * as rabiscoView from './rabisco-view.js';
 import * as magnataView from './magnata-view.js';
 import * as misterioView from './misterio-view.js';
 import * as cidadeView from './cidade-view.js';
@@ -18,9 +19,9 @@ import { openEditor } from './editor.js';
 import { applyCam, toggleCam, camMode } from './fun.js';
 import { createVoice } from './voice.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis', rabisco: 'rabisco do pato' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
@@ -247,6 +248,7 @@ $('toLobby').onclick = async () => {
 };
 
 // ---------- lobby ----------
+const OWN_CLOCK = new Set(['rabisco']);
 const OPTS = {
   poker: [
     ['chips', 'Fichas iniciais', [[500, '500'], [1000, '1.000'], [2000, '2.000'], [5000, '5.000']]],
@@ -263,6 +265,7 @@ const OPTS = {
   cidade: [['size', 'Moradores', [[6, '6'], [8, '8 (2 assassinos)'], [10, '10 (2 assassinos)']]], ['debate', 'Tempo de debate', [[40, '40s'], [60, '1 min'], [120, '2 min']]]],
   misterio: [],
   magnata: [['rounds', 'Rodadas', [[12, '12'], [20, '20'], [0, 'Sem limite']]]],
+  rabisco: [['size', 'Jogadores', [[4, '4'], [6, '6'], [8, '8'], [10, '10']]], ['laps', 'Voltas', [[1, '1 (cada um desenha 1 vez)'], [2, '2'], [3, '3']]], ['draw', 'Tempo pra desenhar', [[60, '60s'], [80, '80s'], [120, '2 min']]]],
   maumau: [['target', 'Vence quem ganhar', [[1, '1 rodada'], [3, '3 rodadas'], [5, '5 rodadas']]]],
 };
 const TIMER = ['timer', 'Tempo por jogada', [[20, '20s'], [45, '45s'], [90, '90s'], [0, 'Sem limite']]];
@@ -299,7 +302,8 @@ function renderLobby(v) {
   $('watchers').textContent = w.length ? `Sem lugar: ${w.map(x => x.name + (x.me ? ' (você)' : '')).join(', ')}` : '';
   $('fillBots').hidden = !host || filled === v.seats.length;
   // regras
-  const opts = [...OPTS[v.game], ...(v.offline ? [] : [TIMER])];
+  // jogos com relógio próprio não usam o "tempo por jogada"
+  const opts = [...OPTS[v.game], ...(v.offline || OWN_CLOCK.has(v.game) ? [] : [TIMER])];
   $('rulesWho').textContent = host ? 'você escolhe' : 'o anfitrião escolhe';
   const intro = truco
     ? `<p class="hint" style="margin:0 0 14px">Dois contra dois, parceiros frente a frente (lugares 1 e 3 contra 2 e 4). Até 15 pontos, manilhas fixas (Zap 4♣ › 7♥ › A♠ › 7♦), mão de 14 e mão de ferro. Tem sinal pro parceiro e muita zoeira.</p>`
@@ -309,6 +313,7 @@ function renderLobby(v) {
     : v.game === 'cidade' ? `<p class="hint" style="margin:0 0 14px">A cidade dorme e os papéis são secretos: assassinos matam de noite, o médico salva alguém e o xerife investiga. De dia todo mundo debate e vota em quem sai da cidade. Melhor com os amigos numa chamada de voz — e tem chat na mesa.</p>`
     : v.game === 'misterio' ? `<p class="hint" style="margin:0 0 14px">Alguém comeu o último pão de queijo! Um suspeito, um objeto e um cômodo estão escondidos no envelope. Na sua vez, dê um palpite: o próximo que tiver uma dessas cartas mostra só pra você. Anote no bloquinho e acuse quando tiver certeza — errou, tá fora!</p>`
     : v.game === 'magnata' ? `<p class="hint" style="margin:0 0 14px">Compre imóveis da cidade, cobre aluguel de quem cair neles e construa casinhas quando tiver o grupo inteiro da mesma cor. Cuidado com as Fofocas e com a Lagoa! Ganha quem sobrar ou o mais rico no fim das rodadas.</p>`
+    : v.game === 'rabisco' ? `<p class="hint" style="margin:0 0 14px">Na sua vez, escolha uma palavra e desenhe (sem escrever!). Os outros chutam no chat: quem acerta primeiro ganha mais pontos, e quem desenha ganha por cada acerto. Com o tempo aparecem letras de dica. Os bots também desenham… do jeito deles.</p>`
     : v.game === 'maumau' ? `<p class="hint" style="margin:0 0 14px">Descarte por naipe ou valor. 8 é curinga, 2 faz o próximo comprar 2 (acumula), Dama pula e Ás inverte. Ficou com 1 carta? Grite MAU-MAU! — se esquecer e alguém pegar, compra 2.</p>`
     : `<p class="hint" style="margin:0 0 14px">De 2 a 6 na mesa. Quem fica sem fichas sai; ganha quem limpar a mesa.</p>`;
   $('rules').innerHTML = intro + opts.map(([k, label, list]) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}">

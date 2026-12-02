@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:5173';
 const OUT = process.env.OUT || '/tmp';
-const ONLY = process.env.ONLY || 'editor,voice';
+const ONLY = process.env.ONLY || 'editor,voice,rabisco';
 const errors = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -75,6 +75,39 @@ if (ONLY.includes('voice')) {
   const live = await H.evaluate(() => window.__voice?.live() || 0);
   if (live !== 1) errors.push('voz: a chamada com quem saiu não fechou (' + live + ')');
   console.log('voz ok: painel', dock, '| mudo', muted, '| depois de sair', left);
+}
+
+if (ONLY.includes('rabisco')) {
+  const q = '?peer=127.0.0.1:9000&nosw';
+  const H = await page('rb-host'), A = await page('rb-guest', { width: 412, height: 860 });
+  await H.goto(BASE + '/' + q); await H.fill('#nick', 'Host');
+  await H.click('.game-tile[data-game="rabisco"]'); await H.click('#create');
+  await H.waitForSelector('#lobby:not([hidden])');
+  const code = (await H.textContent('#codeBig')).replace(/\W/g, '');
+  await A.goto(BASE + '/' + q); await A.fill('#nick', 'Ana'); await A.fill('#code', code); await A.click('#join');
+  await A.waitForSelector('#lobby:not([hidden])');
+  await H.click('#startBtn');
+  await H.waitForSelector('[data-pick]', { timeout: 15000 });
+  await H.click('[data-pick="1"]');
+  await H.waitForSelector('#rbTools:not([hidden])');
+  const word = (await H.textContent('#rbWord b')).trim();
+  const box = await H.locator('#rbCv').boundingBox();
+  await H.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5); await H.mouse.down();
+  await H.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 20 }); await H.mouse.up();
+  // o convidado precisa ver o traço na folha dele
+  let seen = false;
+  for (let k = 0; k < 20 && !seen; k++) {
+    await sleep(300);
+    seen = await A.evaluate(() => { const c = document.getElementById('rbCv'); const d = c.getContext('2d').getImageData(600, 450, 1, 1).data; return d[0] < 200; });
+  }
+  if (!seen) errors.push('rabisco: o traço do anfitrião não chegou no convidado');
+  const leak = await A.evaluate(w => document.querySelector('.rb').innerText.toLowerCase().includes(w.toLowerCase()), word);
+  if (leak) errors.push('rabisco: a palavra apareceu pro convidado antes de acertar');
+  await A.fill('#rbIn', word.toUpperCase()); await A.press('#rbIn', 'Enter');
+  await A.waitForSelector('.rb-players li.got', { timeout: 5000 }).catch(() => errors.push('rabisco: acerto do convidado não registrou'));
+  await sleep(400);
+  await A.screenshot({ path: `${OUT}/rb-guest.png` });
+  console.log('rabisco ok: palavra', word, '| traço chegou', seen);
 }
 await browser.close();
 console.log(errors.length ? 'ERROS:\n' + errors.join('\n') : 'sem erros');

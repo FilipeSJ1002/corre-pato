@@ -6,6 +6,7 @@ import { trickResult } from '../public/lib/palpite.js';
 import { randomFleet as randomFleetN } from '../public/lib/naval.js';
 import * as MS from '../public/lib/misterio.js';
 import * as MG from '../public/lib/magnata.js';
+import * as RB from '../public/lib/rabisco.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -402,5 +403,61 @@ check('patópolis: sem limite termina por falência; 6 jogadores online', () => 
   for (let k = 0; k < 10; k++) { const r = simGeneric('magnata', { humans: 3, bots: 3, offline: false, timer: 20, settings: { rounds: 12 }, onStep: magnataStep, maxSteps: 400000 }); assert.equal(r.status, 'ended'); }
 });
 
+const rabiscoStep = (room, v, send) => {
+  const g = v.g, R = room.g, me = v.me.seat;
+  const knows = me === R.drawer || R.guessed.includes(me) || R.phase === 'reveal' || R.phase === 'over';
+  if (g.word) assert.ok(knows, 'palavra vazou no rabisco');
+  if (R.word && !knows) {
+    const shown = [...g.mask].filter((ch, i) => ch !== '_' && /[a-zà-ú]/i.test(R.word[i])).length;
+    assert.equal(shown, R.hints, 'dica mostrou letra demais');
+    assert.ok(R.hints <= 2);
+  }
+  g.chat.forEach(m => { if (m.k === 'near') assert.equal(m.s, me, 'quase-acerto de outro vazou'); if (m.k === 'in') assert.ok(knows, 'conversa de quem acertou vazou'); });
+  assert.ok(R.score.every(x => x >= 0));
+  const rnd = n => Math.random() * n | 0;
+  if (g.can.pick) send({ t: 'pick', k: rnd(3) });
+  else if (g.can.draw) {
+    if (Math.random() < 0.05) send({ t: 'undo' });
+    else send({ t: 'draw', id: 's' + rnd(4), c: rnd(12), w: rnd(4), p: Array.from({ length: 1 + rnd(30) }, () => RB.enc(rnd(1200), rnd(900))).join('') });
+  } else if (g.can.guess && R.phase === 'draw' && Math.random() < 0.3) {
+    send({ t: 'guess', text: Math.random() < 0.08 ? R.word.toUpperCase() : Math.random() < 0.2 ? R.word.slice(0, -1) : 'batata' });
+  }
+};
+check('rabisco: 20 partidas (1 humano + 3 bots) e bots acertam desenho de bot', () => {
+  let botHits = 0, humanHits = 0;
+  for (let k = 0; k < 20; k++) {
+    const r = simGeneric('rabisco', { onStep: (room, v, send) => {
+      const R = room.g;
+      if (R.phase === 'draw' && R.drawer !== 0 && R.guessed.length) botHits++;
+      if (R.guessed.includes(0)) humanHits++;
+      rabiscoStep(room, v, send);
+    }, settings: { laps: 1 }, maxSteps: 100000 });
+    assert.equal(r.status, 'ended');
+    assert.equal(r.g.ranking.length, 4);
+  }
+  assert.ok(botHits > 0 && humanHits > 0, `ninguém acerta: bots ${botHits} humano ${humanHits}`);
+});
+check('rabisco: 10 partidas online 3 humanos + 5 bots, aceita acento e caixa', () => {
+  for (let k = 0; k < 10; k++) { const r = simGeneric('rabisco', { humans: 3, bots: 5, offline: false, timer: 20, settings: { size: 8, laps: 1, draw: 60 }, onStep: rabiscoStep, maxSteps: 200000 }); assert.equal(r.status, 'ended'); }
+  assert.equal(RB.norm('Pão de Queijo!'), 'pao de queijo');
+  assert.equal(RB.norm('guarda-chuva'), 'guarda chuva');
+});
+check('rabisco: traço inválido e folha cheia são recusados', () => {
+  let now = 1;
+  const { room, pid, token } = createRoom({ code: 'RBRB', game: 'rabisco', name: 'Eu', offline: true, now });
+  handle(room, { op: 'addBot', pid, token, seat: 1 }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  while (!(room.g.phase === 'choose' && room.g.drawer === 0)) { now += 500; tick(room, now); if (room.status !== 'playing') throw new Error('não chegou minha vez'); }
+  handle(room, { op: 'act', pid, token, a: { t: 'pick', k: 0 } }, now);
+  assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'draw', id: 'a', p: '<scr' } }, now));
+  assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'guess', text: room.g.word } }, now), /dica/);
+  const chunk = RB.enc(5, 5).repeat(400);
+  assert.throws(() => { for (let k = 0; k < 40; k++) handle(room, { op: 'act', pid, token, a: { t: 'draw', id: 'z' + k, c: 0, w: 0, p: chunk } }, now); }, /folha/);
+  handle(room, { op: 'act', pid, token, a: { t: 'clear' } }, now);
+  assert.equal(room.g.strokes.length, 0);
+});
+
+
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }
+
 console.log('\ntudo certo');
