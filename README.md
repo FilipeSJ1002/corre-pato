@@ -23,6 +23,8 @@ Pra deixar tudo mais engraçado:
 - **Turma de personagens** desenhados (Dona Neide, Zé Blefe, Tio do Pavê, Bia Fichinha…) com expressões e bordões; você escolhe o seu no menu.
 - **Monte seu personagem**: pele, cabelo, chapéu, óculos, bigode, sardas, roupa e acessórios, com prévia ao vivo. Fica salvo no aparelho e dá pra trocar no lobby.
 - **Chat de voz** nas salas online: botão 🎙️ no canto. Cada um liga direto pros outros (sem servidor de áudio), com mudo e brilho em quem está falando. Sem microfone, entra só pra ouvir.
+- **Placar da noite** 🏆: soma todas as partidas da sala, mesmo trocando de jogo (vitória 3, segundo 2, terceiro 1; em dupla ou time, quem ganha leva 3). Tem prêmios: Lenda da noite, Pato da noite, Bateu na trave, Saco de pancada, Xodó da mesa, Braço de ouro, Torcida organizada e Soneca de ouro.
+- **Trocar de jogo sem sair da sala**: no lobby o anfitrião escolhe outro jogo e todo mundo continua junto (com a voz ligada).
 - **Arremessos**: clique na cara de alguém e jogue tomate, chinelo, ovo, pão de queijo, rosa ou beijo. Bot revida.
 - **Visão 3D**: a mesa deita em perspectiva, cartas viram em 3D e a câmera treme nos momentos grandes (botão 3D na barra).
 - **Arte ilustrada** (gerada com IA e otimizada em `public/img/`): cidade de Patópolis, cômodos da casa da vó, vila de noite e de dia, mar, madeira, feltro, verso das cartas e o ícone do app.
@@ -78,7 +80,8 @@ public/
   js/toons.js           gerador das caras (SVG)
   js/editor.js          editor de personagem
   js/voice.js           chat de voz (chamadas WebRTC entre os jogadores)
-  lib/rooms.js          salas: lugares, bots, anfitrião, arremessos
+  js/night.js           placar da noite e prêmios
+  lib/rooms.js          salas: lugares, bots, anfitrião, arremessos, troca de jogo e placar da noite
   lib/cast.js           personagens, visuais e bordões
   lib/poker.js          regras + bots do poker
   lib/truco.js          regras + bots + falas do truco

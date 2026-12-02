@@ -113,7 +113,7 @@ export function handle(room, msg, now = Date.now()) {
     case 'back': if (me.afk || me.strikes) { me.afk = false; me.strikes = 0; changed = true; } break;
     case 'react': {
       const e = REACTIONS.includes(msg.e) ? msg.e : null;
-      if (e) { feedPush(room, { kind: 'react', pid, seat, e, t: now }); changed = true; }
+      if (e) { feedPush(room, { kind: 'react', pid, seat, e, t: now }); nightOf(room, 'p:' + pid, me.name).cheers++; changed = true; }
       break;
     }
     case 'throw': {
@@ -126,10 +126,14 @@ export function handle(room, msg, now = Date.now()) {
       const ev = { kind: 'throw', from: seat, to, item: item.id, t: now };
       if (t.bot) ev.line = castSay(CAST[t.ch] ? t.ch : '_', nice ? 'love' : 'hit');
       feedPush(room, ev);
+      nightOf(room, 'p:' + pid, me.name).threw++;
+      nightOf(room, seatKey(room, to), seatName(room, to))[nice ? 'love' : 'hits']++;
       // Bot revida às vezes (com outra coisa), e quem estava assistindo também pode levar.
       if (t.bot && seat >= 0 && Math.random() < (nice ? 0.5 : 0.45)) {
         const back = nice ? (Math.random() < 0.5 ? 'rosa' : 'beijo') : ['tomate', 'chinelo', 'ovo', 'paodequeijo'][Math.random() * 4 | 0];
         feedPush(room, { kind: 'throw', from: to, to: seat, item: back, t: now + 1500 });
+        nightOf(room, seatKey(room, to), seatName(room, to)).threw++;
+        nightOf(room, 'p:' + pid, me.name)[nice ? 'love' : 'hits']++;
       }
       changed = true; break;
     }
@@ -144,6 +148,21 @@ export function handle(room, msg, now = Date.now()) {
         const keep = room.seats.filter(Boolean);
         room.seats = Array(n).fill(null).map((_, i) => keep[i] || null);
       }
+      changed = true; break;
+    }
+    case 'game': {
+      needHost(room, pid); needLobby(room);
+      const Game = GAMES[msg.game];
+      if (!Game) fail('Jogo indisponível');
+      if (msg.game === room.game) break;
+      room.game = msg.game; room.g = null;
+      room.settings = { ...Game.defaults, timer: room.settings.timer };
+      // quem é gente continua sentado (anfitrião primeiro); quem não couber assiste
+      const people = room.seats.filter(x => x && !x.bot).sort((a, b) => (b.pid === room.hostId) - (a.pid === room.hostId));
+      const n = Game.seatCount(room.settings);
+      room.seats = Array(n).fill(null).map((_, i) => people[i] || null);
+      if (room.offline) seedBots(room);
+      feedPush(room, { kind: 'game', game: msg.game, t: now });
       changed = true; break;
     }
     case 'addBot': {
@@ -224,6 +243,7 @@ export function handle(room, msg, now = Date.now()) {
       if (seat < 0) fail('Você está só assistindo');
       me.afk = false; me.strikes = 0;
       changed = !!G(room).act(room, seat, msg.a || {}, now);
+      noteEnd(room, now);
       break;
     }
     default: fail('Operação desconhecida');
@@ -242,7 +262,7 @@ export function tick(room, now = Date.now()) {
   if (room.status !== 'playing' || !room.g) return false;
   let changed = false;
   for (let k = 0; k < 6 && G(room).tick(room, now); k++) changed = true;
-  if (changed) bump(room);
+  if (changed) { noteEnd(room, now); bump(room); }
   return changed;
 }
 
@@ -275,5 +295,80 @@ export function viewFor(room, pid, now = Date.now()) {
       .filter(([, q]) => q.voice && now - q.lastSeen <= STALE_MS)
       .map(([id, q]) => ({ pid: id, peer: q.voice.peer, name: q.name, av: q.av, muted: !!q.voice.muted })),
     nextAt: nextAt(room),
+    night: nightView(room, pid),
+  };
+}
+
+// ---------- Placar da noite: soma as partidas da sala, mesmo trocando de jogo ----------
+// Solo: bots enchem a mesa como numa sala nova.
+export function seedBots(room) {
+  const Game = G(room);
+  if (Game.info.fullTable) room.seats.forEach((s, i) => { if (!s) room.seats[i] = freeBotName(room); });
+  else for (let k = 1; k < Math.min(4, room.seats.length); k++) if (!room.seats[k]) room.seats[k] = freeBotName(room);
+}
+function seatKey(room, i) {
+  const s = room.seats[i];
+  if (!s) return 'x';
+  if (!s.bot) return 'p:' + s.pid;
+  return s.was && room.players[s.was] ? 'p:' + s.was : 'b:' + s.name;
+}
+function nightOf(room, key, name) {
+  const N = (room.night ||= { games: [], people: {} });
+  const p = (N.people[key] ||= { name, bot: key.startsWith('b:'), pts: 0, wins: 0, games: 0, seconds: 0, lasts: 0, hits: 0, love: 0, threw: 0, cheers: 0 });
+  if (name && !key.startsWith('b:')) p.name = name;
+  return p;
+}
+// Ordem de chegada da partida que acabou e quantos ganharam juntos (jogos em dupla ou em time).
+export function podium(room) {
+  const g = room.g, seated = room.seats.map((s, i) => (s ? i : -1)).filter(i => i >= 0);
+  let order = Array.isArray(g.ranking) ? g.ranking.filter(i => room.seats[i]) : [], nWin = 1;
+  if (room.game === 'truco') { order = [g.winner, g.winner + 2, 1 - g.winner, 3 - g.winner]; nWin = 2; }
+  else if (room.game === 'domino') nWin = 2;
+  else if (room.game === 'cidade') nWin = g.roles.filter(r => cidade.ROLES[r].team === g.winner).length;
+  if (!order.length && g.winner != null && room.seats[g.winner]) order = [g.winner];
+  for (const i of seated) if (!order.includes(i)) order.push(i);
+  return { order, nWin: Math.max(1, Math.min(nWin, order.length)) };
+}
+function noteEnd(room, now) {
+  const g = room.g;
+  if (room.status !== 'ended' || !g || g._night) return;
+  g._night = true;
+  const { order, nWin } = podium(room), team = nWin > 1, solo = !team && order.length >= 3;
+  order.forEach((i, pos) => {
+    const p = nightOf(room, seatKey(room, i), seatName(room, i).replace(/ 🤖$/, ''));
+    if (p.bot) p.ch = room.seats[i].ch || null;
+    p.games++;
+    if (pos < nWin) { p.wins++; p.pts += 3; }
+    else if (!team && pos === 1) { p.pts += 2; p.seconds++; }
+    else if (!team && pos === 2 && order.length >= 4) p.pts += 1;
+    if (solo && pos === order.length - 1) p.lasts++;
+  });
+  const N = room.night;
+  N.games.unshift({ game: room.game, at: now, win: order.slice(0, nWin).map(i => seatName(room, i)) });
+  N.games.length = Math.min(N.games.length, 12);
+}
+function nightView(room, pid) {
+  const N = room.night;
+  if (!N) return null;
+  const list = Object.entries(N.people).map(([k, p]) => {
+    const q = k.startsWith('p:') ? room.players[k.slice(2)] : null;
+    return { ...p, naps: q?.naps || 0, me: k === 'p:' + pid, av: q?.av ?? null, here: !!q || p.bot };
+  });
+  list.sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.name.localeCompare(b.name));
+  const awards = [];
+  const top = (f, min) => list.reduce((b, p) => (f(p) >= min && (!b || f(p) > f(b)) ? p : b), null);
+  let x;
+  if (N.games.length && list[0]?.pts > 0) awards.push({ e: '👑', t: 'Lenda da noite', who: list[0].name, d: `${list[0].pts} pontos · ${list[0].wins} ${list[0].wins === 1 ? 'vitória' : 'vitórias'}` });
+  if ((x = top(p => p.lasts, 1))) awards.push({ e: '🦆', t: 'Pato da noite', who: x.name, d: `ficou em último ${x.lasts}×` });
+  if ((x = top(p => p.seconds, 2))) awards.push({ e: '🥈', t: 'Bateu na trave', who: x.name, d: `${x.seconds}× em segundo` });
+  if ((x = top(p => p.hits, 2))) awards.push({ e: '🍅', t: 'Saco de pancada', who: x.name, d: `levou ${x.hits} arremessos` });
+  if ((x = top(p => p.love, 1))) awards.push({ e: '🌹', t: 'Xodó da mesa', who: x.name, d: `ganhou ${x.love} ${x.love === 1 ? 'carinho' : 'carinhos'}` });
+  if ((x = top(p => p.threw, 3))) awards.push({ e: '🎯', t: 'Braço de ouro', who: x.name, d: `atirou ${x.threw} coisas` });
+  if ((x = top(p => p.cheers, 3))) awards.push({ e: '📣', t: 'Torcida organizada', who: x.name, d: `${x.cheers} reações` });
+  if ((x = top(p => p.naps, 1))) awards.push({ e: '😴', t: 'Soneca de ouro', who: x.name, d: `cochilou ${x.naps}× na vez` });
+  return {
+    games: N.games.slice(0, 8),
+    people: list.filter(p => p.games || p.pts).slice(0, 16).map(({ name, bot, ch, av, pts, wins, games, me, here }) => ({ name, bot, ch: ch || null, av, pts, wins, games, me, here })),
+    awards,
   };
 }

@@ -1,12 +1,12 @@
 // Editor de personagem, chat de voz e jogos de festa (Rabisco, Stop) com 2–3 navegadores.
 // Uso: node test/e2e-social.mjs  (precisa de: node test/serve.mjs 5173  e  npx peerjs --port 9000 --host 127.0.0.1)
-// ONLY=editor,voice,rabisco,stop,domino escolhe as partes.
+// ONLY=editor,voice,rabisco,stop,domino,switch escolhe as partes.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:5173';
 const OUT = process.env.OUT || '/tmp';
-const ONLY = process.env.ONLY || 'editor,voice,rabisco,stop,domino';
+const ONLY = process.env.ONLY || 'editor,voice,rabisco,stop,domino,switch';
 const errors = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -179,6 +179,26 @@ if (ONLY.includes('domino')) {
   if (nums(sh) !== nums(sa).split('-').reverse().join('-')) errors.push(`dominó: placares não batem (${sh} / ${sa})`);
   await H.screenshot({ path: OUT + '/dm-online-host.png' }); await A.screenshot({ path: OUT + '/dm-online-guest.png' });
   console.log('dominó ok: jogadas host/ana', plays.join('/'), '| placar', nums(sh), 'x', nums(sa));
+}
+if (ONLY.includes('switch')) {
+  // o anfitrião troca de jogo no lobby e a convidada vai junto, sentada
+  const q = '?peer=127.0.0.1:9000&nosw';
+  const H = await page('sw-host'), A = await page('sw-guest', { width: 412, height: 860 });
+  await H.goto(BASE + '/' + q); await H.fill('#nick', 'Host');
+  await H.click('.game-tile[data-game="truco"]'); await H.click('#create');
+  await H.waitForSelector('#lobby:not([hidden])');
+  const code = (await H.textContent('#codeBig')).replace(/\W/g, '');
+  await A.goto(BASE + '/' + q); await A.fill('#nick', 'Ana'); await A.fill('#code', code); await A.click('#join');
+  await A.waitForSelector('#lobby:not([hidden])');
+  if (!(await A.$('#gamePickRow[hidden]'))) errors.push('troca: convidada vê o seletor de jogo');
+  await H.selectOption('#gamePick', 'stop');
+  await A.waitForFunction(() => document.querySelector('#lobbyTitle').textContent.includes('Stop'), null, { timeout: 8000 }).catch(() => errors.push('troca: convidada não viu o jogo novo'));
+  const mine = await A.$$eval('#seatList .seat.mine', e => e.length);
+  if (mine !== 1) errors.push('troca: convidada perdeu o lugar');
+  const toastSeen = await A.waitForSelector('.toast', { timeout: 3000 }).then(() => true).catch(() => false);
+  await H.click('#startBtn');
+  await A.waitForSelector('.st-sheet', { timeout: 10000 }).catch(() => errors.push('troca: o Stop não começou na convidada'));
+  console.log('troca de jogo ok: aviso na convidada', toastSeen);
 }
 await browser.close();
 console.log(errors.length ? 'ERROS:\n' + errors.join('\n') : 'sem erros');

@@ -21,6 +21,7 @@ import { LOOKS, lookOf, cleanLook } from '../lib/cast.js';
 import { openEditor } from './editor.js';
 import { applyCam, toggleCam, camMode } from './fun.js';
 import { createVoice } from './voice.js';
+import { nightHtml } from './night.js';
 
 const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView };
 const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla' };
@@ -170,12 +171,13 @@ function onView(v) {
 
 function feedToasts(v) {
   for (const f of v.feed) {
-    if (f.kind !== 'join' && f.kind !== 'leave') continue;
+    if (f.kind !== 'join' && f.kind !== 'leave' && f.kind !== 'game') continue;
     const key = `${f.kind}:${f.name}:${f.t}`;
     if (seenFeed.has(key)) continue;
     seenFeed.add(key);
     if (clock.now() - f.t > 5000) continue;
     if (f.name === v.me.name && f.kind === 'join') continue;
+    if (f.kind === 'game') { if (!v.host) toast(`Agora o jogo é ${TITLES[f.game] || f.game}`); continue; }
     toast(f.kind === 'join' ? `${f.name} entrou na sala` : `${f.name} saiu da sala`);
   }
 }
@@ -204,6 +206,7 @@ function unmountGame() {
 
 // ---------- barra do jogo ----------
 function renderBar(v) {
+  renderNight(v);
   $('gameTitle').textContent = v.offline ? TITLES[v.game] : `${TITLES[v.game]} · ${v.code}`;
   $('toLobby').hidden = !v.host;
   const r = $('reacts');
@@ -336,7 +339,29 @@ function renderLobby(v) {
   $('startBtn').disabled = filled < need;
   $('startBtn').textContent = filled < need ? (duo ? 'Complete os 4 lugares' : 'Precisa de 2 jogadores') : 'Começar partida';
   $('waitMsg').hidden = host;
+  // trocar de jogo sem sair da sala (só o anfitrião)
+  $('gamePickRow').hidden = !host;
+  if (host) $('gamePick').value = v.game;
+  renderNight(v);
 }
+
+// ---------- placar da noite ----------
+function renderNight(v) {
+  const html = nightHtml(v.night, TITLES);
+  const n = v.night?.games.length || 0;
+  $('nightCard').hidden = !html;
+  $('lobbyGrid').classList.toggle('has-night', !!html);
+  $('nightCount').textContent = n ? `${n} ${n === 1 ? 'partida' : 'partidas'}` : '';
+  if (html && $('nightBody').innerHTML !== html) $('nightBody').innerHTML = html;
+  $('nightBtn').hidden = !html;
+  if (!$('nightModal').hidden) $('nightModalBody').innerHTML = html || '<p class="hint">Ainda não acabou nenhuma partida.</p>';
+}
+$('gamePick').innerHTML = Object.entries(TITLES).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('');
+$('gamePick').addEventListener('change', e => send('game', { game: e.target.value }));
+$('nightBtn').onclick = () => { $('nightModal').hidden = false; if (view) renderNight(view); $('nightClose').focus(); };
+$('nightClose').onclick = () => { $('nightModal').hidden = true; };
+$('nightModal').addEventListener('click', e => { if (e.target.id === 'nightModal') $('nightModal').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('nightModal').hidden) $('nightModal').hidden = true; });
 
 $('seatList').addEventListener('click', e => {
   const t = e.target.closest('button');

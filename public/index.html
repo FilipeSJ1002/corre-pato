@@ -145,7 +145,11 @@
   <span class="bar-title" id="lobbyTitle">Poker</span>
   <span class="net" id="lobbyNet" hidden></span>
  </div>
- <div class="lobby-grid">
+ <div class="lobby-grid" id="lobbyGrid">
+  <section class="panel night-card" id="nightCard" hidden>
+   <div class="panel-head"><h2>🏆 Placar da noite</h2><span class="count" id="nightCount"></span></div>
+   <div id="nightBody"></div>
+  </section>
   <section class="panel code-card" id="codeCard">
    <p class="eyebrow">Código da sala</p>
    <div class="code-big" id="codeBig" aria-live="polite"></div>
@@ -163,6 +167,7 @@
   </section>
   <section class="panel rules-card">
    <div class="panel-head"><h2>Regras</h2><span class="count" id="rulesWho"></span></div>
+   <div class="opt game-pick" id="gamePickRow" hidden><label for="gamePick">Trocar de jogo</label><select id="gamePick"></select></div>
    <div id="rules"></div>
   </section>
  </div>
@@ -180,6 +185,7 @@
   <span class="net" id="gameNet" hidden></span>
   <div class="bar-right">
    <button class="btn ghost small cam-btn" id="camBtn" aria-pressed="true" title="Alternar visão 3D">3D</button>
+   <button class="btn ghost small" id="nightBtn" aria-label="Placar da noite" title="Placar da noite" hidden>🏆</button>
    <button class="btn ghost small" id="sndBtn" aria-label="Som ligado">🔊</button>
    <button class="btn ghost small" id="toLobby" hidden>Lobby</button>
    <div class="reacts" id="reacts" role="group" aria-label="Reações"></div>
@@ -201,5 +207,11 @@
 </dialog>
 
 <script type="module" src="/js/app.js"></script>
+<div class="night-modal" id="nightModal" hidden role="dialog" aria-modal="true" aria-labelledby="nightTitle">
+ <div class="panel night-card">
+  <div class="panel-head"><h2 id="nightTitle">🏆 Placar da noite</h2><button class="btn ghost small" id="nightClose" aria-label="Fechar">✕</button></div>
+  <div id="nightModalBody"></div>
+ </div>
+</div>
 </body>
 </html>

@@ -55,7 +55,7 @@ export function strike(room, seat) {
   const p = s && !s.bot && room.players[s.pid];
   if (!p) return;
   p.strikes = (p.strikes || 0) + 1;
-  if (p.strikes >= 2) p.afk = true;
+  if (p.strikes >= 2 && !p.afk) { p.afk = true; p.naps = (p.naps || 0) + 1; } // cochilos contam no placar da noite
 }
 export function humanTimer(room) {
   return room.offline ? 0 : (room.settings.timer || 0) * 1000;

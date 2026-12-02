@@ -644,6 +644,77 @@ check('dominó: carroça de sena abre, lá e lô, cruzada, tranca com empate dob
   assert.equal(g.next, 0, 'abre quem tem menos pintas na dupla vencedora');
 });
 
+check('placar da noite: soma partidas, troca de jogo no lobby e prêmios', () => {
+  let now = 50_000_000;
+  const { room, pid, token } = createRoom({ code: 'NITE', game: 'duvido', name: 'Ana', offline: true, now });
+  handle(room, { op: 'fillBots', pid, token }, now);
+  const playOut = (step, maxSteps = 200000) => {
+    handle(room, { op: room.status === 'lobby' ? 'start' : 'restart', pid, token }, now);
+    let n = 0;
+    while (room.status === 'playing' && n++ < maxSteps) {
+      const v = viewFor(room, pid, now);
+      step(room, v, a => { try { handle(room, { op: 'act', pid, token, a }, now); } catch (e) { if (!/vez|inválid|Não|Escolha|Jogue|não/.test(e.message)) throw e; } });
+      const t = nextAt(room);
+      now = t ? Math.max(now + 50, Math.min(t, now + 2000)) : now + 300;
+      tick(room, now);
+    }
+    assert.equal(room.status, 'ended');
+  };
+  assert.equal(viewFor(room, pid, now).night, null, 'placar aparece antes de qualquer partida');
+  playOut(duvidoStep);
+  let N = viewFor(room, pid, now).night;
+  assert.equal(N.games.length, 1); assert.equal(N.games[0].game, 'duvido');
+  assert.equal(N.people.reduce((a, p) => a + p.pts, 0), 3 + 2 + 1, 'pontos de uma partida de 4');
+  assert.equal(N.people.filter(p => p.wins).length, 1);
+  // recomeçar não conta duas vezes a mesma partida
+  for (let k = 0; k < 5; k++) tick(room, now += 1000);
+  assert.equal(viewFor(room, pid, now).night.games.length, 1);
+  // trocar de jogo: só no lobby e só o anfitrião
+  assert.throws(() => handle(room, { op: 'game', pid, token, game: 'domino' }, now), /começou/);
+  handle(room, { op: 'lobby', pid, token }, now);
+  assert.throws(() => handle(room, { op: 'game', pid, token, game: 'xadrez' }, now), /indisponível/);
+  handle(room, { op: 'game', pid, token, game: 'domino' }, now);
+  assert.equal(room.game, 'domino'); assert.equal(room.seats.length, 4);
+  assert.equal(room.seats[0].pid, pid, 'anfitrião continua sentado');
+  assert.ok(room.seats.every(Boolean), 'solo completa a mesa com bots');
+  assert.deepEqual(Object.keys(room.settings).sort(), ['target', 'timer']);
+  playOut(dominoStep);
+  N = viewFor(room, pid, now).night;
+  assert.equal(N.games.length, 2); assert.equal(N.games[0].game, 'domino'); assert.equal(N.games[0].win.length, 2);
+  assert.equal(N.people.filter(p => p.games === 2).length >= 1, true, 'a Ana jogou as duas');
+  const ana = N.people.find(p => p.me); assert.ok(ana && ana.games === 2);
+  // jogo em dupla: quem ganha leva 3 cada, quem perde 0
+  // arremessos contam para os prêmios
+  handle(room, { op: 'lobby', pid, token }, now);
+  handle(room, { op: 'game', pid, token, game: 'naval' }, now);
+  assert.equal(room.seats.length, 2); assert.equal(room.seats[0].pid, pid);
+  for (let k = 0; k < 3; k++) { now += 1500; handle(room, { op: 'throw', pid, token, to: 1, item: 'tomate' }, now); }
+  N = viewFor(room, pid, now).night;
+  assert.ok(N.awards.some(a => a.t === 'Saco de pancada' || a.t === 'Braço de ouro'), 'arremessos não viraram prêmio');
+  assert.ok(N.awards[0].t === 'Lenda da noite');
+  // o placar sobrevive ao JSON (o anfitrião guarda a sala pra voltar se recarregar a página)
+  const copy = JSON.parse(JSON.stringify(room));
+  assert.deepEqual(viewFor(copy, pid, now).night.games, N.games);
+});
+check('placar da noite: truco e dominó contam a dupla inteira', () => {
+  for (const [game, settings, mk] of [['truco', {}, 2], ['domino', { target: 3 }, 2]]) {
+    let now = 60_000_000;
+    const { room, pid, token } = createRoom({ code: 'TIME', game, name: 'Ana', offline: false, now });
+    handle(room, { op: 'fillBots', pid, token }, now);
+    handle(room, { op: 'settings', pid, token, settings }, now);
+    handle(room, { op: 'start', pid, token }, now);
+    // humano ausente: o motor joga por ele no piloto automático
+    room.players[pid].afk = true;
+    let n = 0;
+    while (room.status === 'playing' && n++ < 300000) { const t = nextAt(room); now = t ? Math.max(now + 50, Math.min(t, now + 2000)) : now + 300; tick(room, now); }
+    assert.equal(room.status, 'ended', game + ' não terminou');
+    const N = viewFor(room, pid, now).night;
+    assert.equal(N.games[0].win.length, mk, game + ': dupla vencedora');
+    assert.equal(N.people.filter(p => p.pts === 3).length, 2, game + ': os dois da dupla levam 3');
+    assert.equal(N.people.filter(p => p.pts === 0).length, 2);
+  }
+});
+
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }
 
 console.log('\ntudo certo');
