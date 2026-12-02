@@ -296,5 +296,30 @@ check('naval: frota inválida é recusada', () => {
   assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'ready', ships: f } }), /Frota inválida/);
 });
 
+const cidadeStep = (room, v, send) => {
+  const g = v.g, R = room.g, me = v.me.seat;
+  g.roles.forEach((r, i) => {
+    if (r == null) return;
+    const ok = R.phase === 'over' || i === me || !R.alive[i] || (R.roles[me] === 'assassino' && R.roles[i] === 'assassino');
+    assert.ok(ok, 'papel vazou no cidade dorme');
+  });
+  if (g.can.night && Math.random() < 0.6) {
+    const ts = R.alive.map((a, i) => (a ? i : -1)).filter(i => i >= 0 && !(R.roles[me] === 'assassino' && R.roles[i] === 'assassino') && !(R.roles[me] === 'xerife' && i === me));
+    send({ t: 'night', target: ts[Math.random() * ts.length | 0] });
+  } else if (g.can.vote && Math.random() < 0.6) {
+    const ts = [-1, ...R.alive.map((a, i) => (a && i !== me ? i : -1)).filter(i => i >= 0)];
+    send({ t: 'vote', target: ts[Math.random() * ts.length | 0] });
+  } else if (g.can.ready && Math.random() < 0.2) send({ t: 'ready' });
+  else if (Math.random() < 0.02) send({ t: 'chat', text: 'Acho que foi o Zé!' });
+};
+check('cidade dorme: 30 partidas de 8 (1 humano + 7 bots)', () => {
+  const win = { town: 0, killers: 0 };
+  for (let k = 0; k < 30; k++) { const r = simGeneric('cidade', { bots: 7, onStep: cidadeStep, maxSteps: 200000 }); assert.equal(r.status, 'ended'); win[r.g.winner]++; }
+  assert.ok(win.town > 0 && win.killers > 0, 'só um lado ganha: ' + JSON.stringify(win));
+});
+check('cidade dorme: 15 partidas de 6 e 10 online', () => {
+  for (const size of [6, 10]) for (let k = 0; k < 8; k++) { const r = simGeneric('cidade', { humans: 3, bots: size - 3, offline: false, timer: 20, settings: { size }, onStep: cidadeStep, maxSteps: 300000 }); assert.equal(r.status, 'ended'); }
+});
+
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }
 console.log('\ntudo certo');

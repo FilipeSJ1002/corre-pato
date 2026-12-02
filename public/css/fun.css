@@ -224,3 +224,6 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tile-naval .tile-art{font-size:40px;gap:4px;align-items:center}
 .tile-naval .boat{animation:tokbob 3s ease-in-out infinite}
 .tile-naval .boom{font-size:28px;animation:tokbob 1.6s ease-in-out infinite reverse}
+.tile-cidade{background:linear-gradient(#0b1026,#2a2e5e)}
+.tile-cidade .tile-art{font-size:38px;gap:6px;align-items:center}
+.tile-cidade .knife{animation:tokbob 1.8s ease-in-out infinite}

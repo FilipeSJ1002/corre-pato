@@ -1,0 +1,75 @@
+/* Cidade Dorme: Patópolis à noite e de dia. Escopado em .cd. */
+body[data-game="cidade"]{background:#0b1026}
+.cd{--ink2:#1a0d04;position:relative;max-width:900px;margin:0 auto;border-radius:28px;overflow:hidden;padding:0 0 18px;transition:background 1.2s}
+.cd.night{background:linear-gradient(#0b1026,#1b2150 55%,#2a2e5e)}
+.cd.day{background:linear-gradient(#5ec8ff,#a8e2ff 55%,#d6f2ff)}
+.cd-sky{position:relative;height:120px;color:#0b1026}
+.cd.day .cd-sky{color:#3d6b4f}
+.cd-sky .town{position:absolute;left:0;right:0;bottom:0;width:100%;height:60px;transition:color 1.2s}
+.cd.night .cd-sky .town{color:#05081a}
+.cd-sky .moon{position:absolute;right:12%;top:16px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe6,#f3e7b3);box-shadow:0 0 40px #fff6c899;transition:transform 1.2s,opacity 1.2s}
+.cd-sky .moon::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 70% 40%,#1b215080 0 18%,transparent 19%),radial-gradient(circle at 40% 70%,#1b215060 0 12%,transparent 13%)}
+.cd-sky .sun{position:absolute;left:12%;top:16px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#fff6a8,#ffd60a 60%,#ff9f1c);box-shadow:0 0 60px #ffd60a;transition:transform 1.2s,opacity 1.2s}
+.cd.night .sun{transform:translateY(120px);opacity:0}
+.cd.day .moon{transform:translateY(120px);opacity:0}
+.cd-sky .stars{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 15%,#fff,transparent),radial-gradient(2px 2px at 60% 40%,#fffbe6,transparent),radial-gradient(1.5px 1.5px at 75% 20%,#fff,transparent),radial-gradient(2px 2px at 30% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 50%,#fff,transparent),radial-gradient(1.5px 1.5px at 8% 12%,#fff,transparent);animation:cd-tw 3s ease-in-out infinite alternate;transition:opacity 1.2s}
+.cd.day .stars{opacity:0}
+@keyframes cd-tw{to{opacity:.5}}
+.cd-narr{display:flex;align-items:center;gap:12px;margin:-28px 16px 8px;position:relative;z-index:2;background:#fffdf5;color:var(--ink2);border:4px solid #2a1a10;border-radius:20px;padding:8px 14px;box-shadow:0 6px 0 #2a1a10}
+.cd-nono{width:58px;height:58px;flex:none;border-radius:50%;overflow:hidden;border:3px solid #2a1a10;background:#ffd6a5}
+.cd-nono svg{display:block;width:100%;height:100%}
+.cd-narr small{display:block;font-size:11px;font-weight:700;color:#8a5a3a;text-transform:uppercase;letter-spacing:.08em}
+.cd-narr p{margin:0;font:400 18px/1.25 'Lilita One',Outfit,sans-serif}
+.cd-timer{margin-left:auto;font:400 26px 'Lilita One',Outfit,sans-serif;color:#d62839;min-width:52px;text-align:right}
+.cd-ring{position:relative;width:min(100%,760px);aspect-ratio:16/10;margin:0 auto}
+.cd-ring::before{content:"";position:absolute;inset:14% 10%;border-radius:50%;background:radial-gradient(ellipse,#3f7d4a,#2d5e37 70%);border:5px solid #2a1a10;box-shadow:0 18px 0 #1f3f26,0 30px 40px #0007}
+.cd.night .cd-ring::before{background:radial-gradient(ellipse,#243d2c,#162a1e 70%)}
+.cd-ring::after{content:"⛲";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:46px;filter:drop-shadow(0 6px 0 #0006)}
+body[data-cam="3d"] .cd-ring{transform:perspective(1100px) rotateX(22deg);transform-origin:50% 60%}
+.cd-p{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;z-index:2;text-align:center}
+.cd-p .toon{width:clamp(48px,7vw,70px);aspect-ratio:1;border-radius:50%;overflow:hidden;padding:0;border:4px solid #2a1a10;background:#9bd1e5;box-shadow:0 5px 0 #2a1a10;cursor:pointer}
+.cd-p .toon svg{display:block;width:100%;height:100%}
+.cd-p.me .toon{background:#ffd6a5;cursor:default}
+.cd-p.picked .toon{border-color:#ffd60a;box-shadow:0 0 0 4px #2a1a10,0 0 24px #ffd60a}
+.cd-p b{background:#fffdf5;color:var(--ink2);border:3px solid #2a1a10;border-radius:10px;padding:0 8px;font-size:12px;white-space:nowrap;max-width:14ch;overflow:hidden;text-overflow:ellipsis}
+.cd-p.dead .toon{background:#c9d3e0;filter:grayscale(.6)}
+.cd-p .ghost{display:grid;place-items:center;height:100%;font-size:34px;animation:cd-ghost 2s ease-in-out infinite alternate}
+@keyframes cd-ghost{to{transform:translateY(-6px)}}
+.cd-role{font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#38b000;color:#fff;border:2px solid #2a1a10}
+.cd-role.killers{background:#d62839}
+.cd-voted{font-size:11px;font-weight:700;color:#38b000;background:#fff;border-radius:999px;padding:0 6px}
+.cd-tally{font:400 16px 'Lilita One',sans-serif;color:#fff;background:#d62839;border:2px solid #2a1a10;border-radius:999px;padding:0 8px}
+.cd-p.boom{animation:cd-boom 1.1s ease}
+@keyframes cd-boom{20%{transform:translate(-50%,-50%) scale(1.3) rotate(-10deg)}40%{transform:translate(-50%,-50%) scale(.9) rotate(8deg)}}
+.cd-panel{margin:6px 16px 0;display:grid;gap:10px}
+.cd-card{display:flex;align-items:center;gap:12px;text-align:left;width:100%;background:#2a1a10;color:#fff;border:3px solid #ffd60a;border-radius:16px;padding:10px 14px;cursor:pointer;box-shadow:0 5px 0 #000}
+.cd-card .e{font-size:34px}
+.cd-card b{display:block;font:400 20px 'Lilita One',sans-serif}
+.cd-card small{color:#e6d6b8;font-size:13px}
+.cd-q{margin:0 0 8px;font:400 19px/1.2 'Lilita One',Outfit,sans-serif;color:#fff;text-shadow:0 2px 0 #0008;text-align:center}
+.cd.day .cd-q{color:#1a2a4a;text-shadow:none}
+.cd-note{text-align:center;color:#ffb3c1;margin:6px 0 0;font-size:14px}
+.cd-act{text-align:center}
+.cd-pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.cd-pick button{display:flex;flex-direction:column;align-items:center;gap:2px;width:78px;padding:6px 4px;border-radius:14px;border:3px solid #2a1a10;background:#fffdf5;color:var(--ink2);cursor:pointer;box-shadow:0 4px 0 #2a1a10;font-weight:700;font-size:12px}
+.cd-pick button svg{width:46px;height:46px;border-radius:50%;background:#9bd1e5}
+.cd-pick button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-pick button.on{background:#ffd60a;transform:translateY(-3px)}
+.cd-pick button.skip{font-size:30px;justify-content:center}
+.cd-pick button.skip span{font-size:12px}
+.cd-chat{margin:12px 16px 0;background:#0008;border-radius:16px;padding:8px}
+.cd.day .cd-chat{background:#fff9}
+.cd-chat ul{list-style:none;margin:0 0 8px;padding:0 4px;max-height:170px;overflow:auto;font-size:14px;color:#fff}
+.cd.day .cd-chat ul{color:#1a2a4a}
+.cd-chat li{padding:2px 0}
+.cd-chat li.ghost{opacity:.6;font-style:italic}
+.cd-chat li.hint{opacity:.6}
+.cd-chat form{display:flex;gap:8px}
+.cd-chat input{flex:1;min-height:44px;border-radius:12px;border:2px solid #2a1a10;padding:0 12px;font-size:15px;color:#1a0d04;background:#fffdf5}
+.cd-over{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#000a;padding:16px}
+.cd-over .box{background:#fffdf5;color:var(--ink2);border:4px solid #2a1a10;border-radius:22px;padding:18px 22px;text-align:center;box-shadow:0 8px 0 #2a1a10;max-width:420px;width:100%}
+.cd-over h2{font:400 30px 'Lilita One',sans-serif;color:#d62839;margin:0}
+.cd-all{list-style:none;padding:0;margin:10px 0 14px;display:grid;gap:4px;text-align:left;max-height:240px;overflow:auto}
+.cd-all li{display:flex;justify-content:space-between;background:#0000000d;border-radius:8px;padding:4px 10px}
+@media (max-width:600px){.cd-ring{aspect-ratio:1/1.05}.cd-ring::before{inset:12% 6%}.cd-p .toon{width:46px}.cd-p b{font-size:11px;max-width:9ch}.cd-narr p{font-size:15px}.cd-sky{height:96px}.cd-pick button{width:68px}}
+@media (prefers-reduced-motion:reduce){.cd *{animation:none!important}}

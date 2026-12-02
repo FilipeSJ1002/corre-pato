@@ -7,15 +7,16 @@ import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
 import * as palpiteView from './palpite-view.js';
 import * as maumauView from './maumau-view.js';
+import * as cidadeView from './cidade-view.js';
 import * as navalView from './naval-view.js';
 import * as ludoView from './ludo-view.js';
 import { toon } from './toons.js';
 import { LOOKS, lookOf } from '../lib/cast.js';
 import { applyCam, toggleCam, camMode } from './fun.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
@@ -246,6 +247,7 @@ const OPTS = {
   ],
   ludo: [['mode', 'Cores', [[2, '2 (Vermelho × Azul)'], [4, '4 cores']]]],
   naval: [['lv', 'Dificuldade', [['f', 'Fácil · 8×8'], ['m', 'Médio · 14×14'], ['d', 'Difícil · 20×20']]]],
+  cidade: [['size', 'Moradores', [[6, '6'], [8, '8 (2 assassinos)'], [10, '10 (2 assassinos)']]], ['debate', 'Tempo de debate', [[40, '40s'], [60, '1 min'], [120, '2 min']]]],
   maumau: [['target', 'Vence quem ganhar', [[1, '1 rodada'], [3, '3 rodadas'], [5, '5 rodadas']]]],
 };
 const TIMER = ['timer', 'Tempo por jogada', [[20, '20s'], [45, '45s'], [90, '90s'], [0, 'Sem limite']]];
@@ -289,6 +291,7 @@ function renderLobby(v) {
     : v.game === 'palpite' ? `<p class="hint" style="margin:0 0 14px">Cada rodada todo mundo diz quantas vazas faz. Errou por 2? Perde 2 vidas. A soma dos palpites nunca pode fechar, alguém sempre se ferra. Na rodada de 1 carta, a sua fica na testa: você vê a de todo mundo, menos a sua.</p>`
     : v.game === 'ludo' ? `<p class="hint" style="margin:0 0 14px">Tire 1 ou 6 pra sair da base, ande com o dado e coma o peão do outro (menos nas casas com estrela). Tirou 6, comeu ou chegou em casa? Joga de novo. Ganha quem levar os 4 peões pra casa.</p>`
     : v.game === 'naval' ? `<p class="hint" style="margin:0 0 14px">Esconda sua frota, ache a do outro e afunde tudo primeiro. Acertou? Atira de novo. Errou? Passa a vez. Arraste os navios pra montar e toque num navio pra girar.</p>`
+    : v.game === 'cidade' ? `<p class="hint" style="margin:0 0 14px">A cidade dorme e os papéis são secretos: assassinos matam de noite, o médico salva alguém e o xerife investiga. De dia todo mundo debate e vota em quem sai da cidade. Melhor com os amigos numa chamada de voz — e tem chat na mesa.</p>`
     : v.game === 'maumau' ? `<p class="hint" style="margin:0 0 14px">Descarte por naipe ou valor. 8 é curinga, 2 faz o próximo comprar 2 (acumula), Dama pula e Ás inverte. Ficou com 1 carta? Grite MAU-MAU! — se esquecer e alguém pegar, compra 2.</p>`
     : `<p class="hint" style="margin:0 0 14px">De 2 a 6 na mesa. Quem fica sem fichas sai; ganha quem limpar a mesa.</p>`;
   $('rules').innerHTML = intro + opts.map(([k, label, list]) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}">
