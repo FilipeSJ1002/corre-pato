@@ -104,15 +104,5 @@ GAMES=magnata,misterio,ludo,naval,cidade node test/e2e-games.mjs   # fumaça dos
 É um site estático, sem variáveis de ambiente nem banco. O `vercel.json` já diz como construir
 (`npm run build` → `dist/`).
 
-**Pelo GitHub (recomendado):** no Vercel, *Add New → Project*, importe este repositório e clique em *Deploy*.
-Daí em diante, cada push na `main` publica sozinho.
-
-**Pela linha de comando:**
-
-```bash
-npm run build
-npx vercel deploy dist --prod
-```
-
-Na primeira vez o Vercel pergunta o nome do projeto (sugestão: `correpato`). Não precisa de variável de
-ambiente nem de banco.
+O repositório está ligado ao projeto do Vercel: **cada push na `main` publica sozinho** em
+https://mesa-verde-wine.vercel.app (pushes em outras branches geram uma prévia).
