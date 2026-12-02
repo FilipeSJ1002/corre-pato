@@ -1,4 +1,4 @@
-// Mesa Verde — menu, lobby e navegação entre telas.
+// Corre, Pato! — menu, lobby e navegação entre telas.
 import { createRoom, handle, REACTIONS } from '../lib/rooms.js';
 import { newCode, normCode } from '../lib/util.js';
 import { HostSession, GuestSession, store } from './net.js';
@@ -162,7 +162,7 @@ function feedToasts(v) {
 
 function notify(myTurn) {
   if (myTurn && !wasMyTurn) {
-    if (document.hidden) document.title = '🔔 Sua vez! · Mesa Verde';
+    if (document.hidden) document.title = '🔔 Sua vez! · Corre, Pato!';
     try { navigator.vibrate?.(60); } catch { /* sem vibração */ }
   }
   if (!myTurn) document.title = baseTitle;
@@ -321,8 +321,8 @@ $('copyLink').onclick = async () => {
 };
 $('share').onclick = async () => {
   const url = `${location.origin}/?sala=${view.code}`;
-  const text = `Bora jogar ${SHARE_GAME[view.game]} na Mesa Verde! Sala ${view.code}`;
-  if (navigator.share) { try { await navigator.share({ title: 'Mesa Verde', text, url }); } catch { /* cancelado */ } return; }
+  const text = `🦆 Corre, Pato! Bora jogar ${SHARE_GAME[view.game]}? Sala ${view.code}`;
+  if (navigator.share) { try { await navigator.share({ title: 'Corre, Pato!', text, url }); } catch { /* cancelado */ } return; }
   open(`https://wa.me/?text=${encodeURIComponent(`${text}: ${url}`)}`, '_blank', 'noopener');
 };
 

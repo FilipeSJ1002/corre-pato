@@ -1,4 +1,4 @@
-# Mesa Verde
+# Corre, Pato! 🦆
 
 Jogos de carta com os amigos, direto no navegador. Sem cadastro e sem banco de dados.
 
@@ -91,5 +91,5 @@ npm run build
 npx vercel deploy dist --prod
 ```
 
-Na primeira vez o Vercel pergunta o nome do projeto (sugestão: `mesa-verde`). Não precisa de variável de
+Na primeira vez o Vercel pergunta o nome do projeto (sugestão: `correpato`). Não precisa de variável de
 ambiente nem de banco.

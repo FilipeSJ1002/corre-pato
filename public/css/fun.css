@@ -194,3 +194,22 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .start .field + .field{margin-top:14px}
 .lobby .seat .av.toonav b{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(#5fb98d,#2f7d58);color:#06120d}
 @media (max-width:600px){.game-tile{padding:12px}.tile-text b{font-size:21px}.avatars button{width:46px;height:46px}}
+
+/* ---------- marca: Corre, Pato! ---------- */
+.brand{position:relative}
+.brand h1{display:inline-flex;align-items:center;gap:.18em;font:400 clamp(46px,10vw,92px)/1 'Lilita One',Limelight,sans-serif;color:#ffd60a;-webkit-text-stroke:3px #2a1a10;paint-order:stroke fill;text-shadow:0 6px 0 #2a1a10,0 0 46px #ffd60a33;letter-spacing:.01em}
+.brand .logo-duck{width:1.05em;flex:none;display:block;transform-origin:50% 90%;animation:quack 2.6s ease-in-out infinite;-webkit-text-stroke:0}
+.brand .logo-duck svg,.duck-run svg{display:block;width:100%;height:auto;overflow:visible}
+@keyframes quack{0%,70%,100%{rotate:0deg}76%{rotate:-12deg}82%{rotate:8deg}88%{rotate:-4deg}}
+.duck-run{position:absolute;left:-14%;bottom:-10px;width:clamp(38px,5vw,54px);pointer-events:none;animation:duckrun 11s linear infinite 2s}
+.duck-run svg{animation:bob .18s ease-in-out infinite alternate}
+.duck-run .lg,.logo-duck .lg{transform-box:fill-box;transform-origin:50% 0}
+.duck-run .lg{animation:leg .18s linear infinite alternate}
+.duck-run .lg2{animation-delay:-.09s}
+@keyframes duckrun{0%{left:-14%}28%{left:108%}100%{left:108%}}
+@keyframes bob{to{translate:0 -5px;rotate:4deg}}
+@keyframes leg{from{rotate:-35deg}to{rotate:35deg}}
+.bar-title{font-family:'Lilita One',Limelight,sans-serif;letter-spacing:.01em}
+@media (prefers-reduced-motion:reduce){.brand .logo-duck,.duck-run,.duck-run svg,.duck-run .lg{animation:none}.duck-run{display:none}}
+.tile-text b,.panel-head h2,.dialog h2,.code-big span,.lobby-foot .btn.big{font-family:'Lilita One',Limelight,sans-serif;letter-spacing:.01em}
+.tile-text b{font-size:26px}

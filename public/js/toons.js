@@ -1,4 +1,4 @@
-// Caras de desenho animado (SVG) para a turma da Mesa Verde.
+// Caras de desenho animado (SVG) para a turma do Corre, Pato!.
 // toon(look, expressão) → string SVG. Expressões: none, laugh, sad, shout, smug, shock, hit, love.
 const DK = '#2a1a10';
 const st = (w = 2.6) => `stroke="${DK}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
