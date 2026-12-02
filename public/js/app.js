@@ -7,6 +7,7 @@ import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
 import * as palpiteView from './palpite-view.js';
 import * as maumauView from './maumau-view.js';
+import * as palitoView from './palito-view.js';
 import * as dominoView from './domino-view.js';
 import * as duvidoView from './duvido-view.js';
 import * as stopView from './stop-view.js';
@@ -24,9 +25,9 @@ import { createVoice } from './voice.js';
 import { nightHtml } from './night.js';
 import { music } from './music.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis', rabisco: 'rabisco do pato', stop: 'stop', duvido: 'duvido', domino: 'dominó' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView, palito: palitoView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla', palito: 'Palito Fúria' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis', rabisco: 'rabisco do pato', stop: 'stop', duvido: 'duvido', domino: 'dominó', palito: 'palito fúria' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
@@ -258,8 +259,8 @@ $('toLobby').onclick = async () => {
 };
 
 // ---------- lobby ----------
-const OWN_CLOCK = new Set(['rabisco', 'stop']);
-const FLAT = new Set(['rabisco', 'stop']);
+const OWN_CLOCK = new Set(['rabisco', 'stop', 'palito']);
+const FLAT = new Set(['rabisco', 'stop', 'palito']);
 const OPTS = {
   poker: [
     ['chips', 'Fichas iniciais', [[500, '500'], [1000, '1.000'], [2000, '2.000'], [5000, '5.000']]],
@@ -280,6 +281,7 @@ const OPTS = {
   stop: [['size', 'Jogadores', [[4, '4'], [6, '6'], [8, '8'], [10, '10']]], ['rounds', 'Rodadas', [[3, '3'], [5, '5'], [8, '8']]], ['mode', 'Categorias', [['classico', 'Clássico (6)'], ['completo', 'Completo (10, com sogra)']]], ['time', 'Tempo pra escrever', [[60, '1 min'], [90, '1min30'], [120, '2 min']]]],
   duvido: [['size', 'Jogadores', [[4, '4'], [6, '6 (dois baralhos)'], [8, '8 (dois baralhos)']]], ['deck', 'Baralho', [['curto', 'Curto: Ás, 8 ao Rei (rápido)'], ['completo', 'Completo: Ás ao Rei']]]],
   domino: [['target', 'Partida até', [[3, '3 pontos'], [6, '6 pontos'], [10, '10 pontos']]]],
+  palito: [['size', 'Jogadores', [[2, '2'], [4, '4'], [6, '6'], [8, '8']]], ['tries', 'Tentativas', [[1, '1'], [2, '2 (vale a melhor)'], [3, '3 (vale a melhor)']]]],
   maumau: [['target', 'Vence quem ganhar', [[1, '1 rodada'], [3, '3 rodadas'], [5, '5 rodadas']]]],
 };
 const TIMER = ['timer', 'Tempo por jogada', [[20, '20s'], [45, '45s'], [90, '90s'], [0, 'Sem limite']]];
@@ -331,6 +333,7 @@ function renderLobby(v) {
     : v.game === 'stop' ? `<p class="hint" style="margin:0 0 14px">Sai uma letra e todo mundo preenche as categorias com palavras que começam com ela. Terminou tudo? Grite STOP! e os outros têm 3 segundos. Depois a mesa confere: resposta esquisita leva 👎 e, com mais da metade dos votos, não vale. Só você pensou? 10 pontos. Repetiu com alguém? 5.</p>`
     : v.game === 'duvido' ? `<p class="hint" style="margin:0 0 14px">Todas as cartas são distribuídas. Na sua vez, jogue de 1 a 4 cartas viradas dizendo que são do valor da vez (Ás, 2, 3… até o Rei, e volta). Pode mentir! Qualquer um pode gritar DUVIDO: se era mentira, quem jogou leva a pilha toda; se era verdade, quem duvidou leva. Ganha quem ficar sem cartas primeiro.</p>`
     : v.game === 'domino' ? `<p class="hint" style="margin:0 0 14px">Dois contra dois, parceiros frente a frente, 7 peças pra cada e sem monte. Na primeira mão abre quem tem a carroça de sena [6|6]. Não tem peça que encaixa? Passa. Bateu? Simples vale 1, carroça 2, lá e lô 3 e cruzada 4. Trancou? Ganha 1 a dupla com menos pintas na mão (empate: a próxima vale dobrado).</p>`
+    : v.game === 'palito' ? `<p class="hint" style="margin:0 0 14px">Briga de bonecos de palito desenhada a nanquim: atravesse a cidade onda por onda, pegue armas, cumpra missões e encare o chefe Lâmina. Todo mundo joga ao mesmo tempo, cada um no seu aparelho, e ganha quem fizer mais pontos (vale a melhor tentativa). Celular: joystick na esquerda e botão de bater na direita. Computador: setas ou WASD e Espaço.</p>`
     : v.game === 'maumau' ? `<p class="hint" style="margin:0 0 14px">Descarte por naipe ou valor. 8 é curinga, 2 faz o próximo comprar 2 (acumula), Dama pula e Ás inverte. Ficou com 1 carta? Grite MAU-MAU! — se esquecer e alguém pegar, compra 2.</p>`
     : `<p class="hint" style="margin:0 0 14px">De 2 a 6 na mesa. Quem fica sem fichas sai; ganha quem limpar a mesa.</p>`;
   $('rules').innerHTML = intro + opts.map(([k, label, list]) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}">

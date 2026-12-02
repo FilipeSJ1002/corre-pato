@@ -27,7 +27,7 @@ const STYLES = {
     scale: [69, 72, 74, 76, 79, 81],
   },
 };
-const STYLE_OF = { poker: 'bossa', truco: 'bossa', palpite: 'bossa', maumau: 'bossa', duvido: 'bossa', domino: 'bossa', magnata: 'forro', ludo: 'forro', naval: 'forro', rabisco: 'forro', stop: 'forro', cidade: 'noite', misterio: 'noite' };
+const STYLE_OF = { poker: 'bossa', truco: 'bossa', palpite: 'bossa', maumau: 'bossa', duvido: 'bossa', domino: 'bossa', magnata: 'forro', ludo: 'forro', naval: 'forro', rabisco: 'forro', stop: 'forro', cidade: 'noite', misterio: 'noite', palito: 'calado' }; // o Palito Fúria tem trilha própria
 
 let AC = null, out = null, noise = null, timer = null, step = 0, nextT = 0, style = 'bossa', lastMel = 64;
 function ctx() {
@@ -116,6 +116,7 @@ function pump() {
   if (want !== level) { level = want; out.gain.setTargetAtTime(level, AC.currentTime, 0.4); }
   const ahead = AC.currentTime + 0.25;
   if (nextT < AC.currentTime) nextT = AC.currentTime + 0.05;
+  if (style === 'calado') { nextT = ahead; return; }
   while (nextT < ahead) {
     play(nextT, step);
     step++;
@@ -147,7 +148,7 @@ export const music = {
   setGame(game) {
     const st = STYLE_OF[game] || 'bossa';
     if (st === style) return;
-    style = st; step = 0; lastMel = STYLES[st].scale[2];
+    style = st; step = 0; lastMel = STYLES[st] ? STYLES[st].scale[2] : 64;
   },
 };
 // navegadores só deixam tocar som depois de um toque: se estava ligada, começa no primeiro toque

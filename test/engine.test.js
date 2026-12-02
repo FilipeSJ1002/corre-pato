@@ -9,6 +9,7 @@ import * as MG from '../public/lib/magnata.js';
 import * as RB from '../public/lib/rabisco.js';
 import * as STP from '../public/lib/stop.js';
 import * as DOM from '../public/lib/domino.js';
+import * as PAL from '../public/lib/palito.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -713,6 +714,86 @@ check('placar da noite: truco e dominó contam a dupla inteira', () => {
     assert.equal(N.people.filter(p => p.pts === 3).length, 2, game + ': os dois da dupla levam 3');
     assert.equal(N.people.filter(p => p.pts === 0).length, 2);
   }
+});
+
+check('palito fúria: desafio de pontos com tentativas, bots simulados e placar', () => {
+  for (const tries of [1, 2, 3]) {
+    const runs = {}; let ended = 0;
+    const room = simGeneric('palito', {
+      bots: 3, settings: { tries, size: 4 },
+      onStep(room, v, send) {
+        const g = v.g, me = v.me.seat, P = g.p[me];
+        assert.equal(g.tries, tries);
+        if (P.done) return;
+        const now = room.g.now;
+        if (!P.cur) { send({ t: 'go' }); runs[me] = { at: now, n: 0 }; return; }
+        const r = runs[me];
+        if (++r.n < 6) send({ t: 'live', score: r.n * 900, wave: 1 + (r.n >> 1), kills: r.n * 2, combo: r.n });
+        else { send({ t: 'end', score: 4000 + Math.random() * 30000, wave: 3, kills: 14, combo: 9, won: false }); ended++; }
+      },
+    });
+    assert.equal(room.status, 'ended');
+    assert.equal(ended, tries, 'humano fez todas as tentativas');
+    const g = room.g;
+    for (const i of [0, 1, 2, 3]) {
+      assert.equal(g.p[i].runs.length, tries, 'cada um usou as tentativas: ' + i);
+      assert.equal(g.p[i].best, Math.max(...g.p[i].runs.map(r => r.score)));
+      assert.ok(g.p[i].done && !g.p[i].cur);
+    }
+    for (let k = 1; k < 4; k++) assert.ok(g.p[g.ranking[k - 1]].best >= g.p[g.ranking[k]].best, 'ranking pela melhor tentativa');
+    assert.equal(g.winner, g.ranking[0]);
+    assert.ok(room.night.games.length === 1, 'placar da noite contou');
+  }
+  // bots: pontuação plausível e corrida termina
+  for (let k = 0; k < 300; k++) { const r = PAL.simRun(0.7 + Math.random() * 0.7); assert.ok(r.final.score >= 0 && r.final.wave >= 1 && r.final.wave <= PAL.BOSS && r.dur > 0); }
+});
+check('palito fúria: validações, desistência, ausência e quem sai no meio', () => {
+  let now = 70_000_000;
+  const { room, pid, token } = createRoom({ code: 'PALI', game: 'palito', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Beto' }, now).res;
+  handle(room, { op: 'settings', pid, token, settings: { tries: 2, size: 4 } }, now);
+  handle(room, { op: 'addBot', pid, token, seat: 2 }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const act = (who, a) => handle(room, { op: 'act', ...who, a }, now);
+  const A = { pid, token }, B = { pid: b.pid, token: b.token };
+  assert.throws(() => act(A, { t: 'end', score: 10 }), /Nenhuma/);
+  act(A, { t: 'go' });
+  act(A, { t: 'live', score: -50, wave: 99, kills: 3 });
+  assert.equal(room.g.p[0].cur.score, 0); assert.equal(room.g.p[0].cur.wave, PAL.BOSS);
+  act(A, { t: 'live', score: 1e12 });
+  assert.equal(room.g.p[0].cur.score, 5e6, 'pontuação absurda é cortada');
+  act(A, { t: 'end', score: 1200, wave: 2, kills: 5, combo: 4 });
+  act(A, { t: 'quit' });
+  assert.ok(room.g.p[0].done && room.g.p[0].runs.length === 1, 'desistiu com 1 tentativa');
+  assert.throws(() => act(A, { t: 'go' }), /acabaram/);
+  // o Beto começa e some: depois do tempo sem sinal a corrida dele vale o que tinha
+  act(B, { t: 'go' }); act(B, { t: 'live', score: 777, wave: 1, kills: 2, combo: 2 });
+  let n = 0;
+  while (room.status === 'playing' && n++ < 5000) {
+    handle(room, { op: 'sync', pid, token, touch: true }, now);
+    const t = nextAt(room); now = t ? Math.max(now + 50, Math.min(t, now + 3000)) : now + 500; tick(room, now);
+  }
+  assert.equal(room.status, 'ended');
+  assert.equal(room.g.p[1].runs[0].score, 777);
+  assert.ok(room.g.p[2].runs.length === 2, 'bot terminou as dele');
+  // quem sai no meio da corrida vira bot e a corrida fecha sem travar
+  now += 1000;
+  handle(room, { op: 'restart', pid, token }, now);
+  act(B, { t: 'go' }); act(B, { t: 'live', score: 500, wave: 1, kills: 1, combo: 1 });
+  handle(room, { op: 'leave', ...B }, now);
+  act(A, { t: 'quit' });
+  n = 0;
+  while (room.status === 'playing' && n++ < 5000) { const t = nextAt(room); now = t ? Math.max(now + 50, Math.min(t, now + 3000)) : now + 500; tick(room, now); }
+  assert.equal(room.status, 'ended');
+  assert.ok(room.g.p[1].runs.length === 2 && room.g.p[1].runs[0].score === 500, 'corrida do Beto fechou e o bot fez a outra');
+  // mesa só de bots (anfitrião assistindo) resolve na hora
+  const r2 = createRoom({ code: 'PALB', game: 'palito', name: 'Ana', offline: true, now });
+  handle(r2.room, { op: 'fillBots', pid: r2.pid, token: r2.token }, now);
+  handle(r2.room, { op: 'stand', pid: r2.pid, token: r2.token }, now);
+  handle(r2.room, { op: 'addBot', pid: r2.pid, token: r2.token, seat: 0 }, now);
+  handle(r2.room, { op: 'start', pid: r2.pid, token: r2.token }, now);
+  for (let k = 0; k < 5 && r2.room.status === 'playing'; k++) { now = nextAt(r2.room) || now + 100; tick(r2.room, now); }
+  assert.equal(r2.room.status, 'ended');
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

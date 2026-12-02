@@ -135,6 +135,9 @@ const L = {
     _: ['BATI!', 'Bati, cabou!', 'Toma essa!', 'Pode contar os pontos!'],
     ademar: ['BATI! Quarenta anos de praça!'], neide: ['Bati! A vó ainda manda!'], pave: ['Bati e ainda sobrou pavê!'], ze: ['Bati. Tava escrito.'],
   },
+  // caxeta
+  gift: { _: ['Essa eu quero!', 'Obrigado pelo presente!', 'Ó, caiu do céu!', 'Vou levar, viu?'], neide: ['Essa a vó aproveita!'], ze: ['Valeu, parceiro… sem querer.'] },
+  out: { _: ['Tô fora…', 'Fui eliminado, mas volto!', 'Ai, acabaram meus pontos.', 'Me enterra que eu tô morto.'], ademar: ['No meu tempo eu ganhava.'], bia: ['Rage quit mental.'] },
   carroca: { _: ['Carroção na mesa!', 'Lá vai a carroça!', 'Olha o tamanho dessa!'], ademar: ['Carroça de sena, respeita!'] },
   lock: { _: ['Trancou!', 'Fechou o jogo!', 'Ninguém joga mais nada!'], lima: ['Matematicamente trancado.'] },
   partner: { _: ['Boa, parceiro!', 'Isso, parceira!', 'É nós!', 'Tamo junto!'], ademar: ['Esse é dos meus!'], juju: ['Tabelinha perfeita!'] },

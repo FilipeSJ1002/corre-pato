@@ -256,3 +256,11 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tile-domino .dom i{font-style:normal;font-size:22px;color:#1d1d1b}
 .tile-domino .dom i:first-child{border-bottom:2px solid #1d1d1b}
 .tile-domino .dom.b{transform:rotate(10deg) translateY(4px);animation:tokbob 2.2s ease-in-out infinite}
+.tile-palito{background:radial-gradient(90% 80% at 0% 0%,#fffaf0,#f2ead9 55%,#e2d6bd);border-color:#141210}
+.tile-palito .tile-text b{color:#141210;font-family:'Permanent Marker','Lilita One',cursive;font-weight:400}
+.tile-palito .tile-text span{color:#4a423a}
+.tile-palito .tile-art{gap:2px;align-items:center}
+.tile-palito .stick{width:62px;height:62px;animation:pfKick 1.6s ease-in-out infinite;transform-origin:50% 90%}
+.tile-palito .pow{font:400 20px/1 'Permanent Marker',cursive;color:#fffaf0;background:#d7261e;border:2px solid #141210;padding:3px 6px;transform:rotate(-10deg);box-shadow:3px 3px 0 #141210}
+@keyframes pfKick{0%,70%,100%{transform:rotate(0)}80%{transform:rotate(-8deg) translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.tile-palito .stick{animation:none}}

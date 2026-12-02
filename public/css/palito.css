@@ -1,0 +1,94 @@
+/* Palito Fúria — rascunho de caderno ganhando vida: papel #f2ead9, tinta #141210, vermelho #d7261e.
+   Tudo preso dentro de .pf (o jogo ocupa a área abaixo da barra do app; no celular vira tela cheia na luta). */
+.pf-wrap{position:relative;height:calc(100dvh - 120px);min-height:300px;border-radius:14px;overflow:hidden;border:3px solid #141210;box-shadow:0 10px 30px #0006;background:#f2ead9}
+body[data-game="palito"] #stage{perspective:none} /* perspectiva prenderia o position:fixed da tela cheia */
+.pf-wrap.max{position:fixed;inset:0;height:auto!important;min-height:0;border:0;border-radius:0;z-index:55}
+.pf{position:absolute;inset:0;overflow:hidden;background:#f2ead9;color:#141210;font-family:Nunito,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;color-scheme:light}
+.pf *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+.pf .hidden{display:none!important}
+.pf-c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pf-hud{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:#141210;z-index:4}
+.pf-hpWrap{width:min(250px,34vw);height:18px;border:3px solid #141210;border-radius:3px;background:#fffaf0;overflow:hidden;transform:rotate(-1deg);position:relative}
+.pf-ghost{position:absolute;inset:0;width:100%;background:#141210;opacity:.28;transition:width .7s .3s}
+.pf-fill{position:absolute;inset:0;width:100%;background:#d7261e;transition:width .12s}
+.pf-wave{font-family:'Permanent Marker',cursive;font-size:18px;margin-bottom:5px}
+.pf-score{font-family:'Permanent Marker',cursive;font-size:clamp(22px,5vw,32px);text-align:right;line-height:1}
+.pf-best{font-weight:900;font-size:13px;text-align:right;opacity:.7;margin-top:3px}
+.pf-lvl{font-weight:900;font-size:12px;text-align:right;color:#d7261e;margin-top:2px;min-height:15px}
+.pf-pos{font-weight:900;font-size:12px;text-align:right;margin-top:4px;min-height:15px;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
+.pf-wpn{margin-top:8px;font-family:'Permanent Marker',cursive;font-size:15px;display:flex;align-items:center;gap:8px}
+.pf-wpnBar{width:80px;height:8px;border:2px solid #141210;background:#fffaf0;position:relative;overflow:hidden}
+.pf-wpnBar i{position:absolute;inset:0;background:#141210;width:100%}
+.pf-fury{font-weight:900;font-size:12px;color:#d7261e;min-height:15px}
+.pf-mission{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%) rotate(-1deg);z-index:4;font-family:'Permanent Marker',cursive;font-size:16px;background:#fffaf0;border:2px solid #141210;padding:4px 12px;box-shadow:3px 3px 0 #141210;pointer-events:none;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.pf-mission.done{background:#d7261e;color:#fff}
+.pf-atk::before{content:'';position:absolute;inset:-11px;border-radius:50%;background:conic-gradient(#141210 calc(var(--sp,0)*1%),rgba(20,18,16,.12) 0);-webkit-mask:radial-gradient(circle,transparent 63%,#000 64%);mask:radial-gradient(circle,transparent 63%,#000 64%)}
+.pf-atk.sp{background:#ffcf3a;color:#141210;animation:pf-pulse .6s infinite alternate}
+@keyframes pf-pulse{to{transform:scale(1.07)}}
+@media(max-width:600px){.pf-mission{top:calc(max(12px,env(safe-area-inset-top)) + 94px);max-width:80%;font-size:14px}}
+.pf-boss{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,160%);width:min(480px,44%);z-index:4;transition:transform .5s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+.pf-boss.on{transform:translate(-50%,0)}
+.pf-bossName{font-family:'Permanent Marker',cursive;font-size:18px;text-align:center;color:#141210;margin-bottom:4px;white-space:nowrap}
+.pf-bossName b{color:#d7261e;font-weight:400}
+.pf-bossWrap{height:16px;border:3px solid #141210;background:#fffaf0;position:relative;overflow:hidden;transform:rotate(.6deg)}
+.pf-bossWrap .pf-fill{background:#141210}
+.pf-bossWrap .pf-ghost{background:#d7261e;opacity:.8}
+.pf-bossWrap i{position:absolute;left:50%;top:0;bottom:0;width:3px;background:#f2ead9;z-index:2}
+.pf-boss.rage .pf-bossWrap .pf-fill{background:#7a0f0a}
+.pf-lb{position:absolute;left:0;right:0;height:0;background:#0e0c0b;z-index:3;transition:height .6s ease;pointer-events:none}
+.pf-lbT{top:0}.pf-lbB{bottom:0}
+.pf.cine .pf-lb{height:13%}
+.pf.cine .pf-zl,.pf.cine .pf-zr{opacity:0}
+.pf-name{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;pointer-events:none;opacity:0}
+.pf-name h2{margin:0;font-family:'Permanent Marker',cursive;font-weight:400;font-size:clamp(56px,14vw,120px);line-height:1;color:#141210;text-shadow:4px 4px 0 #d7261e}
+.pf-name p{margin:6px 0 0;font-weight:900;font-size:clamp(14px,3vw,20px);color:#141210;background:#f2ead9;padding:2px 10px}
+.pf-name.show{animation:pf-nm 2.6s ease-out}
+@keyframes pf-nm{0%{opacity:0;transform:scale(1.8) rotate(-6deg)}10%{opacity:1;transform:scale(1) rotate(-3deg)}85%{opacity:1;transform:scale(1.04) rotate(-3deg)}100%{opacity:0;transform:scale(1.1) rotate(-3deg)}}
+.pf-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
+.pf-flash.go{animation:pf-fl 1.4s ease-out}
+@keyframes pf-fl{0%{opacity:1}100%{opacity:0}}
+.pf-zone{position:absolute;top:0;bottom:0;z-index:2;transition:opacity .4s}
+.pf-zl{left:0;width:50%}.pf-zr{right:0;width:50%}
+.pf-joy{position:absolute;width:128px;height:128px;margin:-64px 0 0 -64px;border:3px dashed rgba(20,18,16,.45);border-radius:50%;pointer-events:none}
+.pf-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border:3px solid #141210;border-radius:50%;background:rgba(255,250,240,.85);box-shadow:3px 3px 0 rgba(20,18,16,.6)}
+.pf-atk{position:absolute;right:max(26px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:clamp(92px,24vw,118px);height:clamp(92px,24vw,118px);border:4px solid #141210;border-radius:50%;background:#d7261e;color:#fff;font-family:'Permanent Marker',cursive;font-size:22px;display:flex;align-items:center;justify-content:center;box-shadow:4px 4px 0 #141210;pointer-events:none;transition:transform .06s}
+.pf-atk.on{transform:translate(3px,3px) scale(.95);box-shadow:1px 1px 0 #141210}
+.pf-hint{position:absolute;right:max(26px,env(safe-area-inset-right));bottom:calc(max(26px,env(safe-area-inset-bottom)) + clamp(104px,26vw,132px));font-weight:900;font-size:12px;color:rgba(20,18,16,.6);text-align:right;pointer-events:none;line-height:1.35}
+.pf-banner{position:absolute;left:0;right:0;top:24%;text-align:center;font-family:'Permanent Marker',cursive;font-size:clamp(40px,10vw,80px);color:#141210;opacity:0;pointer-events:none;z-index:5}
+.pf-banner small{display:block;font-family:Nunito,sans-serif;font-weight:900;font-size:16px;color:#d7261e}
+.pf-banner.show{animation:pf-ban 2s ease-out}
+@keyframes pf-ban{0%{opacity:0;transform:scale(1.6) rotate(-4deg)}12%{opacity:1;transform:scale(1) rotate(-2deg)}80%{opacity:1}100%{opacity:0;transform:scale(1) rotate(-2deg)}}
+.pf-ticker{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-1deg);z-index:4;max-width:min(420px,46%);background:#fffaf0;border:2px solid #141210;box-shadow:3px 3px 0 #141210;padding:3px 10px;font-weight:900;font-size:13px;text-align:center;pointer-events:none;opacity:0}
+.pf-ticker.show{animation:pf-tk 4.2s ease-out}
+@keyframes pf-tk{0%{opacity:0;transform:translate(-50%,12px) rotate(-1deg)}8%,85%{opacity:1;transform:translate(-50%,0) rotate(-1deg)}100%{opacity:0}}
+.pf-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(242,234,217,.72);padding:16px;z-index:7;overflow:auto}
+.pf-card{background:#fffaf0;border:3px solid #141210;border-radius:4px;padding:22px 22px 20px;max-width:430px;width:100%;text-align:center;box-shadow:7px 7px 0 #141210;transform:rotate(-.6deg);margin:auto;color:#141210}
+.pf-card h1{margin:0 0 8px;font-family:'Permanent Marker',cursive;font-weight:400;font-size:46px;line-height:1.02}
+.pf-card h1 span{color:#d7261e}
+.pf-card p{margin:8px 0;line-height:1.45;color:#2a2622;font-size:16px}
+.pf-card .pf-small{font-size:14px;color:#655d53}
+.pf-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.pf-card button{font-family:'Permanent Marker',cursive;font-size:22px;padding:10px 24px;min-height:50px;border:3px solid #141210;background:#d7261e;color:#fff;border-radius:4px;cursor:pointer;box-shadow:4px 4px 0 #141210}
+.pf-card button.alt{background:#fffaf0;color:#141210}
+.pf-card button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #141210}
+.pf-card button:focus-visible{outline:3px solid #1d6fd6;outline-offset:3px}
+.pf-card button[hidden]{display:none}
+@media(max-width:600px){.pf-boss{width:72%;bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 94px);transform:translate(-50%,-360%)}.pf-bossName{font-size:15px}.pf-card h1{font-size:38px}.pf-card p{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.pf-banner.show,.pf-name.show{animation:none;opacity:1}.pf-flash.go{animation:none}}
+/* placar do desafio (dentro do cartão) */
+.pf-tries{font-weight:900;font-size:14px;margin:6px 0 2px;color:#d7261e}
+.pf-board{list-style:none;margin:10px 0 4px;padding:0;text-align:left;border-top:2px dashed rgba(20,18,16,.3)}
+.pf-board li{display:grid;grid-template-columns:22px 30px 1fr auto;align-items:center;gap:8px;padding:5px 2px;border-bottom:2px dashed rgba(20,18,16,.15);font-weight:800;font-size:14px}
+.pf-board li.me{background:rgba(215,38,30,.08)}
+.pf-board .n{font-family:'Permanent Marker',cursive;font-size:16px;text-align:center}
+.pf-board .av svg{width:30px;height:30px;display:block}
+.pf-board .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-board .nm small{display:block;font-weight:700;font-size:11.5px;color:#655d53}
+.pf-board .nm small.live{color:#d7261e}
+.pf-board .pt{font-family:'Permanent Marker',cursive;font-size:18px}
+.pf-host{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.pf-card .pf-host button{font-size:18px;min-height:44px;padding:8px 16px}
+.pf-quit{background:none;border:0;color:#655d53;font:800 13px Nunito,sans-serif;text-decoration:underline;cursor:pointer;margin-top:6px}
+.pf-card .pf-quit{font:800 13px Nunito,sans-serif;background:none;border:0;box-shadow:none;color:#655d53;min-height:32px;padding:4px 8px}
+.pf-full{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:8;font:900 12px Nunito,sans-serif;background:#fffaf0;border:2px solid #141210;border-radius:3px;padding:5px 9px;min-height:32px;color:#141210;cursor:pointer;box-shadow:2px 2px 0 #141210}
+.pf.running~.pf-full{display:none}
