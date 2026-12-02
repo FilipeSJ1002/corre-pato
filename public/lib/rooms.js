@@ -10,7 +10,7 @@ import * as misterio from './misterio.js';
 import * as cidade from './cidade.js';
 import * as naval from './naval.js';
 import * as ludo from './ludo.js';
-import { rid, cleanName, isAuto, seatName, fail } from './util.js';
+import { rid, cleanName, isAuto, seatName, fail, STALE_MS } from './util.js';
 import { THROWABLES, CAST, cleanAv, say as castSay } from './cast.js';
 
 export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata };
@@ -67,6 +67,7 @@ export function handle(room, msg, now = Date.now()) {
     const known = pid && room.players[pid];
     if (known && known.token === msg.token) {
       known.lastSeen = now; known.afk = false; known.strikes = 0;
+      delete known.voice; // reconectou: a conexão de voz antiga morreu (quem ainda está na voz anuncia de novo)
       bump(room);
       return { pid, res: { pid, token: known.token } };
     }
@@ -93,6 +94,18 @@ export function handle(room, msg, now = Date.now()) {
   switch (op) {
     case 'sync': break;
     case 'look': me.av = cleanAv(msg.av); changed = true; break;
+    case 'voice': {
+      if (room.offline) fail('A voz só funciona em sala online');
+      if (msg.on) {
+        const peer = String(msg.peer || '');
+        if (!/^[\w-]{4,64}$/.test(peer)) fail('Conexão de voz inválida');
+        const muted = !!msg.muted;
+        if (me.voice?.peer === peer && me.voice.muted === muted) break;
+        me.voice = { peer, muted };
+      } else if (me.voice) delete me.voice;
+      else break;
+      changed = true; break;
+    }
     case 'back': if (me.afk || me.strikes) { me.afk = false; me.strikes = 0; changed = true; } break;
     case 'react': {
       const e = REACTIONS.includes(msg.e) ? msg.e : null;
@@ -253,6 +266,10 @@ export function viewFor(room, pid, now = Date.now()) {
     g: room.g && room.status !== 'lobby' ? G(room).view(room, seat, now) : null,
     feed: room.feed.filter(f => now - f.t < 6000),
     av: Object.fromEntries(Object.entries(room.players).map(([id, q]) => [id, q.av])),
+    // quem está na conversa de voz (quem sumiu da sala sai da lista)
+    voice: room.offline ? [] : Object.entries(room.players)
+      .filter(([, q]) => q.voice && now - q.lastSeen <= STALE_MS)
+      .map(([id, q]) => ({ pid: id, peer: q.voice.peer, name: q.name, av: q.av, muted: !!q.voice.muted })),
     nextAt: nextAt(room),
   };
 }

@@ -16,6 +16,7 @@ import { toon } from './toons.js';
 import { LOOKS, lookOf, cleanLook } from '../lib/cast.js';
 import { openEditor } from './editor.js';
 import { applyCam, toggleCam, camMode } from './fun.js';
+import { createVoice } from './voice.js';
 
 const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView };
 const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis' };
@@ -65,6 +66,7 @@ function attach(s) {
 function teardown(keep) {
   if (session) session.close(keep);
   session = null; view = null;
+  voice.update(null);
   unmountGame();
   netStatus(null);
   setURL(null);
@@ -98,6 +100,7 @@ async function createOnline(game) {
 }
 
 async function resumeHost(saved) {
+  delete saved.room.players[saved.pid]?.voice; // a voz não sobrevive ao recarregar
   const s = new HostSession({ room: saved.room, pid: saved.pid, token: saved.token, online: true });
   attach(s);
   s.changed(true);
@@ -131,6 +134,8 @@ async function send(op, data) {
   catch (e) { toast(e.message || 'Algo deu errado', 'err'); }
 }
 const ctx = { act: a => send('act', { a }), send };
+const voice = createVoice({ getSession: () => session, send });
+window.__voice = voice; // usado pelos testes
 
 // ---------- conexão ----------
 function netStatus(text) {
@@ -156,6 +161,7 @@ function onView(v) {
     show('game');
     notify(r.myTurn);
   }
+  voice.update(v);
 }
 
 function feedToasts(v) {

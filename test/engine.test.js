@@ -142,6 +142,30 @@ function simTruco({ humans = 1, offline = true, timer = 0, maxSteps = 40000, cha
   }
   return { room, steps };
 }
+check('voz: lista de quem está na conversa e personagem trocado no lobby', () => {
+  const now = 1;
+  const { room, pid, token } = createRoom({ code: 'VOZE', game: 'poker', name: 'Ana', now });
+  const b = handle(room, { op: 'join', name: 'Beto' }, now).res;
+  handle(room, { op: 'voice', pid, token, on: true, peer: 'correpato-v1-voze' }, now);
+  handle(room, { op: 'voice', pid: b.pid, token: b.token, on: true, peer: 'abc-123', muted: true }, now);
+  let v = viewFor(room, pid, now);
+  assert.deepEqual(v.voice.map(x => [x.name, x.peer, x.muted]), [['Ana', 'correpato-v1-voze', false], ['Beto', 'abc-123', true]]);
+  assert.throws(() => handle(room, { op: 'voice', pid, token, on: true, peer: '<img src=x>' }, now));
+  // sumiu da sala: sai da lista; reconectou: o registro velho é apagado
+  room.players[b.pid].lastSeen = now - 60000;
+  assert.equal(viewFor(room, pid, now).voice.length, 1);
+  handle(room, { op: 'join', pid: b.pid, token: b.token }, now);
+  assert.equal(room.players[b.pid].voice, undefined);
+  handle(room, { op: 'voice', pid, token, on: false }, now);
+  assert.equal(viewFor(room, pid, now).voice.length, 0);
+  // personagem montado vai pra sala filtrado; lixo vira visual padrão
+  handle(room, { op: 'look', pid: b.pid, token: b.token, av: { skin: '#123456', hat: 'crown', hatc: 'red;x', evil: '<script>' } }, now);
+  const av = viewFor(room, pid, now).seats[1].av;
+  assert.equal(av.hat, 'crown'); assert.equal(av.hatc, undefined); assert.equal(av.evil, undefined);
+  const off = createRoom({ code: 'SOLO', game: 'poker', name: 'Eu', offline: true, now });
+  assert.throws(() => handle(off.room, { op: 'voice', pid: off.pid, token: off.token, on: true, peer: 'abcd' }, now));
+});
+
 check('truco: 60 partidas offline 1 humano + 3 bots', () => {
   let ended = 0;
   for (let k = 0; k < 60; k++) { const { room } = simTruco({}); if (room.status === 'ended') { ended++; assert.ok(room.g.score.includes(15)); } }

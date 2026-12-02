@@ -133,7 +133,8 @@ export class HostSession {
   heartbeat() {
     if (this.closed) return;
     const me = this.room.players[this.pid];
-    if (me && document.visibilityState === 'visible') me.lastSeen = Date.now();
+    // em conversa de voz o anfitrião segue presente mesmo com a aba em segundo plano
+    if (me && (document.visibilityState === 'visible' || me.voice)) me.lastSeen = Date.now();
     this.changed();
   }
 
@@ -204,6 +205,8 @@ export class GuestSession {
       peer.on('error', e => {
         if (this.closed) return;
         if (e.type === 'peer-unavailable') {
+          // ligação de voz para alguém que já saiu: não tem nada a ver com a sala
+          if (!String(e.message || '').endsWith(peerId(this.code))) return;
           if (!this.joined) return this.fail('Sala não encontrada. Confira o código — e se o anfitrião está com a aba aberta.');
           this.onStatus('O anfitrião caiu — esperando ele voltar…');
           this.redial(4000);

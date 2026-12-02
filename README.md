@@ -17,6 +17,8 @@ Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de 
 
 Pra deixar tudo mais engraçado:
 - **Turma de personagens** desenhados (Dona Neide, Zé Blefe, Tio do Pavê, Bia Fichinha…) com expressões e bordões; você escolhe o seu no menu.
+- **Monte seu personagem**: pele, cabelo, chapéu, óculos, bigode, sardas, roupa e acessórios, com prévia ao vivo. Fica salvo no aparelho e dá pra trocar no lobby.
+- **Chat de voz** nas salas online: botão 🎙️ no canto. Cada um liga direto pros outros (sem servidor de áudio), com mudo e brilho em quem está falando. Sem microfone, entra só pra ouvir.
 - **Arremessos**: clique na cara de alguém e jogue tomate, chinelo, ovo, pão de queijo, rosa ou beijo. Bot revida.
 - **Visão 3D**: a mesa deita em perspectiva, cartas viram em 3D e a câmera treme nos momentos grandes (botão 3D na barra).
 - **Arte ilustrada** (gerada com IA e otimizada em `public/img/`): cidade de Patópolis, cômodos da casa da vó, vila de noite e de dia, mar, madeira, feltro, verso das cartas e o ícone do app.
@@ -66,6 +68,8 @@ public/
   js/table.js           peças comuns das mesas de desenho
   js/fun.js             arremessos, balões com voz, câmera e 3D
   js/toons.js           gerador das caras (SVG)
+  js/editor.js          editor de personagem
+  js/voice.js           chat de voz (chamadas WebRTC entre os jogadores)
   lib/rooms.js          salas: lugares, bots, anfitrião, arremessos
   lib/cast.js           personagens, visuais e bordões
   lib/poker.js          regras + bots do poker
@@ -97,6 +101,7 @@ Com o servidor local, abra `http://localhost:5173/?peer=127.0.0.1:9000`.
 npm test             # simula centenas de partidas de todos os jogos (fichas, placar, nada vazando)
 npm run e2e          # Playwright: menu, jogos offline, sala online com 2 navegadores (precisa do dev + peer)
 GAMES=magnata,misterio,ludo,naval,cidade node test/e2e-games.mjs   # fumaça dos jogos de tabuleiro/festa
+node test/e2e-social.mjs   # editor de personagem + voz com 3 navegadores (microfone falso)
 ```
 
 ## Deploy no Vercel
