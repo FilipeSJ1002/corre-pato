@@ -5,13 +5,14 @@ import * as poker from './poker.js';
 import * as truco from './truco.js';
 import * as palpite from './palpite.js';
 import * as maumau from './maumau.js';
+import * as naval from './naval.js';
 import * as ludo from './ludo.js';
 import { rid, cleanName, isAuto, seatName, fail } from './util.js';
 import { LOOKS, THROWABLES, CAST, say as castSay } from './cast.js';
 
 const cleanAv = av => (LOOKS.some(l => l.id === av) ? av : LOOKS[0].id);
 
-export const GAMES = { poker, truco, palpite, maumau, ludo };
+export const GAMES = { poker, truco, palpite, maumau, ludo, naval };
 export const REACTIONS = ['👏', '😂', '😱', '😡', '🤔', '🔥'];
 const MAX_PEOPLE = 16;
 

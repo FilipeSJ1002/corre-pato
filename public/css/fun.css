@@ -220,3 +220,7 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tile-ludo .tok.b{background:radial-gradient(circle at 34% 28%,#fff 0 10%,#4aa8ff 24% 55%,#1f5fd1);animation-delay:.4s}
 .tile-ludo .tok.y{background:radial-gradient(circle at 34% 28%,#fff 0 10%,#ffc93c 24% 55%,#d98a00);animation-delay:.8s}
 @keyframes tokbob{50%{transform:translateY(-10px) rotate(8deg)}}
+.tile-naval{background:radial-gradient(90% 70% at 0% 0%,#1d3f86,#0d2350 70%)}
+.tile-naval .tile-art{font-size:40px;gap:4px;align-items:center}
+.tile-naval .boat{animation:tokbob 3s ease-in-out infinite}
+.tile-naval .boom{font-size:28px;animation:tokbob 1.6s ease-in-out infinite reverse}

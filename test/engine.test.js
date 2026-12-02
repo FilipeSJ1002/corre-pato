@@ -3,6 +3,7 @@
 import { createRoom, handle, tick, nextAt, viewFor } from '../public/lib/rooms.js';
 import { best } from '../public/lib/poker.js';
 import { trickResult } from '../public/lib/palpite.js';
+import { randomFleet as randomFleetN } from '../public/lib/naval.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -268,6 +269,31 @@ check('ludo: comer manda o peão pra base', () => {
   g.turn = 0; g.phase = 'move'; g.dice = 2; g.rolled = true; g.autoMove = null; g.autoTurn = false;
   handle(room, { op: 'act', pid, token, a: { t: 'move', i: 0 } }, now);
   assert.equal(g.pos.r[0], 5); assert.equal(g.pos.b[0], -1); assert.equal(g.after, 'again');
+});
+
+const navalStep = (room, v, send) => {
+  const g = v.g, R = room.g;
+  if (v.me.seat >= 0) { const o = 1 - v.me.seat; assert.equal(g.enemyFleet === null || R.phase === 'over', true, 'frota inimiga vazou'); assert.ok(!('fleets' in g)); }
+  if (g.can.place && Math.random() < 0.5) {
+    const ships = R.fleets[v.me.seat] ? null : (globalThis.__rf ||= null);
+    send({ t: 'ready', ships: randomFleetN(R.lv) });
+  } else if (g.can.shoot && Math.random() < 0.8) {
+    const free = []; for (let r = 0; r < g.n; r++) for (let c = 0; c < g.n; c++) if (!g.myShots[r + ',' + c]) free.push([r, c]);
+    const [r, c] = free[Math.random() * free.length | 0]; send({ t: 'shoot', r, c });
+  }
+};
+check('naval: 30 partidas médio (1 humano + bot)', () => {
+  for (let k = 0; k < 30; k++) { const r = simGeneric('naval', { bots: 1, onStep: navalStep, maxSteps: 120000 }); assert.equal(r.status, 'ended'); }
+});
+check('naval: 20 partidas fácil e difícil online com timer', () => {
+  for (const lv of ['f', 'd']) for (let k = 0; k < 10; k++) { const r = simGeneric('naval', { humans: 2, bots: 0, offline: false, timer: 20, settings: { lv }, onStep: navalStep, maxSteps: 200000 }); assert.equal(r.status, 'ended'); }
+});
+check('naval: frota inválida é recusada', () => {
+  const { room, pid, token } = createRoom({ code: 'N', game: 'naval', name: 'A', offline: true });
+  handle(room, { op: 'fillBots', pid, token }); handle(room, { op: 'start', pid, token });
+  assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'ready', ships: [{ id: 0, r: 0, c: 0, v: false }] } }), /Frota inválida/);
+  const f = randomFleetN('m'); f[1] = { ...f[0], id: 1 };
+  assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'ready', ships: f } }), /Frota inválida/);
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

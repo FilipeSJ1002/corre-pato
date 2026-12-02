@@ -14,6 +14,7 @@ export const CAST = {
   lima: { name: 'Doutor Lima', voice: 1, look: { skin: '#f1d2b6', hair: 'slick', hc: '#1b1b1b', shirt: '#f8f9fa', tie: '#c1121f', glasses: 1 } },
   pave: { name: 'Tio do Pavê', voice: 0, look: { skin: '#e0ac7e', hair: 'messy', hc: '#5b3a1e', shirt: '#ffb703', beard: 1, flower: 1 } },
   juju: { name: 'Juju Boleira', voice: 3, look: { skin: '#a86b45', hair: 'puff', hc: '#1b0f0a', shirt: '#ffd60a', band: '#2a9d8f', stripe: '#2a9d8f' } },
+  quinzinho: { name: 'Padre Quinzinho', voice: 4, look: { skin: '#f0c39a', hair: 'bald', hc: '#9a9086', shirt: '#1b1b1b', tie: '#f8f9fa', glasses: 1 } },
 };
 
 // Visuais que os humanos podem escolher no menu.

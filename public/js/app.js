@@ -1,5 +1,5 @@
 // Corre, Pato! — menu, lobby e navegação entre telas.
-import { createRoom, handle, REACTIONS } from '../lib/rooms.js';
+import { createRoom, handle, REACTIONS, GAMES } from '../lib/rooms.js';
 import { newCode, normCode } from '../lib/util.js';
 import { HostSession, GuestSession, store } from './net.js';
 import { $, esc, toast, confirmDialog, initials, clock } from './ui.js';
@@ -7,14 +7,15 @@ import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
 import * as palpiteView from './palpite-view.js';
 import * as maumauView from './maumau-view.js';
+import * as navalView from './naval-view.js';
 import * as ludoView from './ludo-view.js';
 import { toon } from './toons.js';
 import { LOOKS, lookOf } from '../lib/cast.js';
 import { applyCam, toggleCam, camMode } from './fun.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
@@ -67,8 +68,8 @@ function teardown(keep) {
 
 async function createOffline(game) {
   const { room, pid, token } = createRoom({ code: 'SOLO', game, name: nick(), av: avatar, offline: true });
-  if (game !== 'truco') for (let k = 0; k < 3; k++) handle(room, { op: 'addBot', pid, token, seat: k + 1 });
-  else handle(room, { op: 'fillBots', pid, token });
+  if (GAMES[game].info.fullTable) handle(room, { op: 'fillBots', pid, token });
+  else for (let k = 1; k < Math.min(4, room.seats.length); k++) handle(room, { op: 'addBot', pid, token, seat: k });
   attach(new HostSession({ room, pid, token, online: false }));
   session.changed(true);
 }
@@ -244,6 +245,7 @@ const OPTS = {
     ['maxCards', 'Máximo de cartas', [[3, '3'], [5, '5'], [7, '7']]],
   ],
   ludo: [['mode', 'Cores', [[2, '2 (Vermelho × Azul)'], [4, '4 cores']]]],
+  naval: [['lv', 'Dificuldade', [['f', 'Fácil · 8×8'], ['m', 'Médio · 14×14'], ['d', 'Difícil · 20×20']]]],
   maumau: [['target', 'Vence quem ganhar', [[1, '1 rodada'], [3, '3 rodadas'], [5, '5 rodadas']]]],
 };
 const TIMER = ['timer', 'Tempo por jogada', [[20, '20s'], [45, '45s'], [90, '90s'], [0, 'Sem limite']]];
@@ -286,10 +288,11 @@ function renderLobby(v) {
     ? `<p class="hint" style="margin:0 0 14px">Dois contra dois, parceiros frente a frente (lugares 1 e 3 contra 2 e 4). Até 15 pontos, manilhas fixas (Zap 4♣ › 7♥ › A♠ › 7♦), mão de 14 e mão de ferro. Tem sinal pro parceiro e muita zoeira.</p>`
     : v.game === 'palpite' ? `<p class="hint" style="margin:0 0 14px">Cada rodada todo mundo diz quantas vazas faz. Errou por 2? Perde 2 vidas. A soma dos palpites nunca pode fechar, alguém sempre se ferra. Na rodada de 1 carta, a sua fica na testa: você vê a de todo mundo, menos a sua.</p>`
     : v.game === 'ludo' ? `<p class="hint" style="margin:0 0 14px">Tire 1 ou 6 pra sair da base, ande com o dado e coma o peão do outro (menos nas casas com estrela). Tirou 6, comeu ou chegou em casa? Joga de novo. Ganha quem levar os 4 peões pra casa.</p>`
+    : v.game === 'naval' ? `<p class="hint" style="margin:0 0 14px">Esconda sua frota, ache a do outro e afunde tudo primeiro. Acertou? Atira de novo. Errou? Passa a vez. Arraste os navios pra montar e toque num navio pra girar.</p>`
     : v.game === 'maumau' ? `<p class="hint" style="margin:0 0 14px">Descarte por naipe ou valor. 8 é curinga, 2 faz o próximo comprar 2 (acumula), Dama pula e Ás inverte. Ficou com 1 carta? Grite MAU-MAU! — se esquecer e alguém pegar, compra 2.</p>`
     : `<p class="hint" style="margin:0 0 14px">De 2 a 6 na mesa. Quem fica sem fichas sai; ganha quem limpar a mesa.</p>`;
   $('rules').innerHTML = intro + opts.map(([k, label, list]) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}">
-    ${list.map(([val, txt]) => `<button data-set="${k}" data-val="${val}" aria-pressed="${+v.settings[k] === val}" ${host ? '' : 'disabled'}>${txt}</button>`).join('')}
+    ${list.map(([val, txt]) => `<button data-set="${k}" data-val="${val}" aria-pressed="${String(v.settings[k]) === String(val)}" ${host ? '' : 'disabled'}>${txt}</button>`).join('')}
   </div></div>`).join('');
   // começar
   const need = truco ? v.seats.length : 2;
@@ -313,7 +316,7 @@ $('seatList').addEventListener('click', e => {
 });
 $('rules').addEventListener('click', e => {
   const b = e.target.closest('[data-set]');
-  if (b && !b.disabled) send('settings', { settings: { ...view.settings, [b.dataset.set]: +b.dataset.val } });
+  if (b && !b.disabled) send('settings', { settings: { ...view.settings, [b.dataset.set]: isNaN(+b.dataset.val) ? b.dataset.val : +b.dataset.val } });
 });
 $('fillBots').onclick = () => send('fillBots');
 $('startBtn').onclick = () => send('start');
