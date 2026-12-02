@@ -129,6 +129,15 @@ const L = {
   liar: { _: ['MENTIROSO!', 'Pegou! Leva tudo!', 'Eu sabia!', 'Ahá! Mentira!'] },
   honest: { _: ['Era verdade, ó!', 'Duvidou e se deu mal!', 'Confia em mim da próxima vez!', 'Toma a pilha toda!'] },
   pile: { _: ['Ai, a pilha toda…', 'Lá vem carta…', 'Não acredito!', 'Vou precisar de uma mão maior.'], neide: ['Ai, minha artrite com essa mão toda!'], ze: ['Faz parte do plano…'] },
+  // dominó
+  knock: { _: ['Passo.', 'Toc toc… passo.', 'Não tenho.', 'Pode ir.'], neide: ['Passo, meu filho.'], ademar: ['Passo. No meu tempo tinha peça.'], bia: ['Skip.'], juju: ['Bola pra frente, passo.'] },
+  slam: {
+    _: ['BATI!', 'Bati, cabou!', 'Toma essa!', 'Pode contar os pontos!'],
+    ademar: ['BATI! Quarenta anos de praça!'], neide: ['Bati! A vó ainda manda!'], pave: ['Bati e ainda sobrou pavê!'], ze: ['Bati. Tava escrito.'],
+  },
+  carroca: { _: ['Carroção na mesa!', 'Lá vai a carroça!', 'Olha o tamanho dessa!'], ademar: ['Carroça de sena, respeita!'] },
+  lock: { _: ['Trancou!', 'Fechou o jogo!', 'Ninguém joga mais nada!'], lima: ['Matematicamente trancado.'] },
+  partner: { _: ['Boa, parceiro!', 'Isso, parceira!', 'É nós!', 'Tamo junto!'], ademar: ['Esse é dos meus!'], juju: ['Tabelinha perfeita!'] },
 };
 
 export function say(ch, kind, tgtName) {

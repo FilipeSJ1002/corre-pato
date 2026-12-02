@@ -8,6 +8,7 @@ import * as MS from '../public/lib/misterio.js';
 import * as MG from '../public/lib/magnata.js';
 import * as RB from '../public/lib/rabisco.js';
 import * as STP from '../public/lib/stop.js';
+import * as DOM from '../public/lib/domino.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -578,6 +579,69 @@ check('duvido: mentira leva a pilha, verdade castiga quem duvidou', () => {
   handle(room, { op: 'act', pid, token, a: { t: 'doubt' } }, now);
   assert.equal(g.reveal.lie, false); assert.equal(g.reveal.taker, 0);
   assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'play', ks: [0, 0] } }, now));
+});
+
+const dominoStep = (room, v, send) => {
+  const g = v.g, R = room.g, me = v.me.seat;
+  const all = [...R.hands.flat(), ...R.line.map(([a, b]) => `${Math.min(a, b)}${Math.max(a, b)}`)];
+  assert.equal(all.length, 28, 'peça sumiu ou duplicou (dominó)');
+  assert.equal(new Set(all).size, 28, 'peça repetida (dominó)');
+  for (let k = 1; k < R.line.length; k++) assert.equal(R.line[k - 1][1], R.line[k][0], 'linha do dominó não encaixa');
+  if (R.phase === 'play') g.hands.forEach((h, i) => { if (i !== me) assert.ok(h.every(t => t === null), 'mão alheia vazou (dominó)'); });
+  if (g.moves.length && Math.random() < 0.9) { const m = g.moves[Math.random() * g.moves.length | 0]; send({ t: 'play', tile: m.t, end: m.end }); }
+};
+const domStats = { kinds: {}, hands: 0, games: 0 };
+check('dominó: 60 partidas (1 humano + 3 bots) até a meta, com batidas e trancas', () => {
+  for (let k = 0; k < 60; k++) {
+    let seen = 0;
+    const r = simGeneric('domino', { bots: 3, settings: { target: 6 }, maxSteps: 200000, onStep: (room, v, send) => {
+      const R = room.g;
+      if (R.result && R.hand !== seen && R.phase !== 'play') { seen = R.hand; domStats.hands++; domStats.kinds[R.result.kind + (R.result.team === null ? '-empate' : '')] = (domStats.kinds[R.result.kind + (R.result.team === null ? '-empate' : '')] || 0) + 1; }
+      dominoStep(room, v, send);
+    } });
+    assert.equal(r.status, 'ended');
+    assert.ok(r.g.score[r.g.winner] >= 6 && r.g.score[1 - r.g.winner] < 6 + 4 * 8);
+    assert.deepEqual(r.g.ranking.map(i => i % 2), [r.g.winner, r.g.winner, 1 - r.g.winner, 1 - r.g.winner]);
+    domStats.games++;
+  }
+  console.log(`     ${domStats.hands} mãos em ${domStats.games} partidas:`, JSON.stringify(domStats.kinds));
+  assert.ok(domStats.kinds.simples > 0 && domStats.kinds.carroca > 0 && domStats.kinds.tranca > 0);
+});
+check('dominó: 15 partidas online (2 humanos + 2 bots) com timer', () => {
+  for (let k = 0; k < 15; k++) { const r = simGeneric('domino', { humans: 2, bots: 2, offline: false, timer: 20, settings: { target: 3 }, onStep: dominoStep, maxSteps: 200000 }); assert.equal(r.status, 'ended'); }
+});
+check('dominó: carroça de sena abre, lá e lô, cruzada, tranca com empate dobra', () => {
+  let now = 1;
+  const { room, pid, token } = createRoom({ code: 'DOMI', game: 'domino', name: 'Eu', offline: true, now });
+  handle(room, { op: 'fillBots', pid, token }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g;
+  assert.ok(g.hands[g.starter].includes('66'));
+  assert.equal(g.forced, '66');
+  const me = 0, setup = (line, hands, turn = 0) => {
+    g.line = line; g.c = 0; g.hands = hands; g.turn = turn; g.phase = 'play'; g.forced = null; g.mustPass = false; g.autoTurn = false; g.result = null;
+  };
+  // lá e lô: pontas 2 e 5, última peça [2|5] → 3 pontos
+  setup([[2, 3], [3, 5]], [['25'], ['00', '01'], ['02', '03'], ['04', '05']]);
+  assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'play', tile: '44', end: 'L' } }, now), /não é sua/);
+  handle(room, { op: 'act', pid, token, a: { t: 'play', tile: '25', end: 'L' } }, now);
+  assert.equal(g.result.kind, 'laelo'); assert.equal(g.result.pts, 3); assert.deepEqual(g.score, [3, 0]);
+  // cruzada: pontas 4 e 4, última peça [4|4] → 4 pontos
+  setup([[4, 1], [1, 4]], [['44'], ['00', '01'], ['02', '03'], ['05', '06']]);
+  handle(room, { op: 'act', pid, token, a: { t: 'play', tile: '44', end: 'R' } }, now);
+  assert.equal(g.result.kind, 'cruzada'); assert.equal(g.score[0], 7);
+  assert.equal(room.status, 'ended'); assert.equal(g.winner, 0);
+  // tranca: [0|1] na ponta 0 deixa as pontas 1 e 1 com os sete "uns" na mesa
+  const LOCK = [[0, 5], [5, 1], [1, 1], [1, 2], [2, 6], [6, 1], [1, 3], [3, 4], [4, 1]];
+  room.status = 'playing'; g.score = [0, 0]; g.mult = 1;
+  setup(LOCK.map(x => x.slice()), [['01', '55'], ['66', '24'], ['56', '33'], ['45']]);
+  handle(room, { op: 'act', pid, token, a: { t: 'play', tile: '01', end: 'L' } }, now);
+  assert.equal(g.result.kind, 'tranca'); assert.deepEqual(g.result.pips, [27, 27]);
+  assert.equal(g.result.team, null); assert.equal(g.mult, 2); assert.deepEqual(g.score, [0, 0]);
+  setup(LOCK.map(x => x.slice()), [['01', '55'], ['66', '24'], ['56', '33'], ['46', '23']]);
+  handle(room, { op: 'act', pid, token, a: { t: 'play', tile: '01', end: 'L' } }, now);
+  assert.equal(g.result.team, 0); assert.equal(g.result.pts, 2, 'a mão dobrada vale 2'); assert.deepEqual(g.score, [2, 0]); assert.equal(g.mult, 1);
+  assert.equal(g.next, 0, 'abre quem tem menos pintas na dupla vencedora');
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

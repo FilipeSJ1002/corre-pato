@@ -35,6 +35,8 @@ function sfx(k,delay=0){
  else if(k==='ooh')for(let v=0;v<6;v++){const f=150+v*41;tone(f,f*1.45,t+v*.03,1,'sawtooth',.05,['lowpass',750])}
  else if(k==='horn'){tone(392,410,t,.45,'square',.12,['lowpass',1800]);tone(494,515,t,.45,'square',.1,['lowpass',1800]);tone(392,400,t+.5,.6,'square',.12,['lowpass',1800])}
  else if(k==='pop')tone(500,900,t,.08,'sine',.25);
+ else if(k==='clack'){noise(t,.05,.9,'bandpass',2300,2.5);tone(1900,1500,t,.04,'square',.05)}
+ else if(k==='knock')for(let i=0;i<2;i++){tone(130,70,t+i*.16,.12,'sine',1.1);noise(t+i*.16,.05,.5,'lowpass',700)}
  else if(k==='laugh')for(let i=0;i<5;i++)tone(300-i*15,260-i*15,t+i*.13,.09,'sawtooth',.18,['bandpass',900,3]);
 }
 let ptVoice=null;

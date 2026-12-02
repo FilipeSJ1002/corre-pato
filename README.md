@@ -13,6 +13,7 @@ Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de 
 | **Patópolis** | jogo de imóveis original: compre, cobre aluguel, construa casinhas, fuja da Lagoa e das Fofocas · 2 a 6 |
 | **Mistério do Pão de Queijo** | dedução: quem comeu, com o quê e onde? palpites secretos, bloquinho e acusação · 3 a 6 |
 | **Ludo** | dado, peões, comer e casa segura · 2 ou 4 |
+| **Dominó em dupla** | 2 contra 2, 7 peças cada e sem monte; batida vale 1, carroça 2, lá e lô 3, cruzada 4; trancou, menos pintas ganha · 4 |
 | **Batalha Naval** | esconda a frota e afunde a do outro · 1 contra 1, bot fácil/médio/difícil |
 | **Cidade Dorme** | assassino, xerife, médico e cidadãos; noite e dia com narrador, chat e votação · 6 a 10 |
 | **Stop! (Adedonha)** | letra sorteada, categorias, STOP! e conferência com voto 👎; 10 se só você pensou, 5 se repetiu · 2 a 10 |
@@ -67,6 +68,7 @@ public/
   js/magnata-view.js    tela do Patópolis
   js/misterio-view.js   tela do Mistério
   js/ludo-view.js       tela do Ludo
+  js/domino-view.js     tela do Dominó (linha de peças em SVG que vira em zigue-zague)
   js/naval-view.js      tela da Batalha Naval
   js/cidade-view.js     tela da Cidade Dorme
   js/rabisco-view.js    tela do Rabisco do Pato (folha de desenho)
@@ -86,6 +88,7 @@ public/
   lib/magnata.js        regras + bots do Patópolis
   lib/misterio.js       regras + bots do Mistério
   lib/ludo.js           regras + bots do Ludo
+  lib/domino.js         regras, pontuação e bots do Dominó em dupla
   lib/naval.js          regras + bot da Batalha Naval
   lib/cidade.js         regras + bots + narrador da Cidade Dorme
   lib/rabisco.js        regras, palavras e rabiscos dos bots do Rabisco do Pato
@@ -110,7 +113,7 @@ Com o servidor local, abra `http://localhost:5173/?peer=127.0.0.1:9000`.
 npm test             # simula centenas de partidas de todos os jogos (fichas, placar, nada vazando)
 npm run e2e          # Playwright: menu, jogos offline, sala online com 2 navegadores (precisa do dev + peer)
 GAMES=magnata,misterio,ludo,naval,cidade node test/e2e-games.mjs   # fumaça dos jogos de tabuleiro/festa
-node test/e2e-social.mjs   # editor, voz (3 navegadores, microfone falso), Rabisco e Stop online
+node test/e2e-social.mjs   # editor, voz (3 navegadores, microfone falso), Rabisco, Stop e Dominó online
 ```
 
 ## Deploy no Vercel

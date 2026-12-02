@@ -5,6 +5,7 @@ import * as poker from './poker.js';
 import * as truco from './truco.js';
 import * as palpite from './palpite.js';
 import * as maumau from './maumau.js';
+import * as domino from './domino.js';
 import * as duvido from './duvido.js';
 import * as stop from './stop.js';
 import * as rabisco from './rabisco.js';
@@ -16,7 +17,7 @@ import * as ludo from './ludo.js';
 import { rid, cleanName, isAuto, seatName, fail, STALE_MS } from './util.js';
 import { THROWABLES, CAST, cleanAv, say as castSay } from './cast.js';
 
-export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata, rabisco, stop, duvido };
+export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata, rabisco, stop, duvido, domino };
 export const REACTIONS = ['👏', '😂', '😱', '😡', '🤔', '🔥'];
 const MAX_PEOPLE = 16;
 

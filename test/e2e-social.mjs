@@ -1,12 +1,12 @@
 // Editor de personagem, chat de voz e jogos de festa (Rabisco, Stop) com 2–3 navegadores.
 // Uso: node test/e2e-social.mjs  (precisa de: node test/serve.mjs 5173  e  npx peerjs --port 9000 --host 127.0.0.1)
-// ONLY=editor,voice,rabisco,stop escolhe as partes.
+// ONLY=editor,voice,rabisco,stop,domino escolhe as partes.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:5173';
 const OUT = process.env.OUT || '/tmp';
-const ONLY = process.env.ONLY || 'editor,voice,rabisco,stop';
+const ONLY = process.env.ONLY || 'editor,voice,rabisco,stop,domino';
 const errors = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -141,6 +141,44 @@ if (ONLY.includes('stop')) {
   if (pts[0] !== '0') errors.push('stop: resposta derrubada ainda pontuou (' + pts[0] + ')');
   await A.screenshot({ path: OUT + '/st-guest.png' });
   console.log('stop ok: letra', L, '| 1ª resposta da Ana depois do voto vale', pts[0]);
+}
+if (ONLY.includes('domino')) {
+  // anfitrião e convidada (lugares 1 e 2, duplas adversárias) jogam uma mão inteira online
+  const q = '?peer=127.0.0.1:9000&nosw';
+  const H = await page('dm-host'), A = await page('dm-guest', { width: 412, height: 860 });
+  await H.goto(BASE + '/' + q); await H.fill('#nick', 'Host');
+  await H.click('.game-tile[data-game="domino"]'); await H.click('#create');
+  await H.waitForSelector('#lobby:not([hidden])');
+  const code = (await H.textContent('#codeBig')).replace(/\W/g, '');
+  await A.goto(BASE + '/' + q); await A.fill('#nick', 'Ana'); await A.fill('#code', code); await A.click('#join');
+  await A.waitForSelector('#lobby:not([hidden])');
+  await H.click('#fillBots'); await H.waitForSelector('#startBtn:not([disabled])');
+  await H.click('#startBtn');
+  for (const P of [H, A]) await P.waitForSelector('.dm-score', { timeout: 15000 });
+  const t0 = Date.now(); let plays = [0, 0], peek = 0;
+  while (Date.now() - t0 < 120000) {
+    if (await H.$('.dm-reveal') && await A.$('.dm-reveal')) break;
+    for (const [k, P] of [[0, H], [1, A]]) {
+      // ninguém vê a mão dos outros durante a mão
+      if (!(await P.$('.dm-reveal'))) peek += await P.$$eval('.tb-seat:not(.me) .dm-mini', e => e.length);
+      const ok = await P.$$eval('.dm-hand .dm-tile.ok', e => e.map(x => x.dataset.t));
+      if (!ok.length) continue;
+      await P.click(`.dm-hand .dm-tile[data-t="${ok[0]}"]`).catch(() => {});
+      await sleep(150);
+      if (await P.$('.tb-ctrl [data-end]')) await P.click('.tb-ctrl [data-end]').catch(() => {});
+      plays[k]++;
+    }
+    await sleep(300);
+  }
+  const done = !!(await H.$('.dm-reveal')) && !!(await A.$('.dm-reveal'));
+  if (!done) errors.push('dominó: a mão não terminou para os dois');
+  if (peek) errors.push('dominó: peças dos outros apareceram antes do fim da mão');
+  const [sh, sa] = [await H.textContent('.dm-score'), await A.textContent('.dm-score')];
+  // a convidada é da outra dupla: o placar dela é o espelho do anfitrião
+  const nums = t => (t.match(/\d+/g) || []).slice(0, 2).join('-');
+  if (nums(sh) !== nums(sa).split('-').reverse().join('-')) errors.push(`dominó: placares não batem (${sh} / ${sa})`);
+  await H.screenshot({ path: OUT + '/dm-online-host.png' }); await A.screenshot({ path: OUT + '/dm-online-guest.png' });
+  console.log('dominó ok: jogadas host/ana', plays.join('/'), '| placar', nums(sh), 'x', nums(sa));
 }
 await browser.close();
 console.log(errors.length ? 'ERROS:\n' + errors.join('\n') : 'sem erros');
