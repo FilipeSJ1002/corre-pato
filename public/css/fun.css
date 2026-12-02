@@ -213,3 +213,10 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 @media (prefers-reduced-motion:reduce){.brand .logo-duck,.duck-run,.duck-run svg,.duck-run .lg{animation:none}.duck-run{display:none}}
 .tile-text b,.panel-head h2,.dialog h2,.code-big span,.lobby-foot .btn.big{font-family:'Lilita One',Limelight,sans-serif;letter-spacing:.01em}
 .tile-text b{font-size:26px}
+.tile-ludo{background:radial-gradient(120% 90% at 10% 0%,#2a2470,#0f1530 70%)}
+.tile-ludo .tile-art{gap:4px;align-items:flex-end}
+.tile-ludo .tok{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 0 #0006;animation:tokbob 2.4s ease-in-out infinite}
+.tile-ludo .tok.r{background:radial-gradient(circle at 34% 28%,#fff 0 10%,#ff5a5f 24% 55%,#c81e3a)}
+.tile-ludo .tok.b{background:radial-gradient(circle at 34% 28%,#fff 0 10%,#4aa8ff 24% 55%,#1f5fd1);animation-delay:.4s}
+.tile-ludo .tok.y{background:radial-gradient(circle at 34% 28%,#fff 0 10%,#ffc93c 24% 55%,#d98a00);animation-delay:.8s}
+@keyframes tokbob{50%{transform:translateY(-10px) rotate(8deg)}}

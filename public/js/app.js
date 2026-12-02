@@ -7,13 +7,14 @@ import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
 import * as palpiteView from './palpite-view.js';
 import * as maumauView from './maumau-view.js';
+import * as ludoView from './ludo-view.js';
 import { toon } from './toons.js';
 import { LOOKS, lookOf } from '../lib/cast.js';
 import { applyCam, toggleCam, camMode } from './fun.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
@@ -242,6 +243,7 @@ const OPTS = {
     ['lives', 'Vidas', [[3, '3'], [5, '5'], [7, '7']]],
     ['maxCards', 'Máximo de cartas', [[3, '3'], [5, '5'], [7, '7']]],
   ],
+  ludo: [['mode', 'Cores', [[2, '2 (Vermelho × Azul)'], [4, '4 cores']]]],
   maumau: [['target', 'Vence quem ganhar', [[1, '1 rodada'], [3, '3 rodadas'], [5, '5 rodadas']]]],
 };
 const TIMER = ['timer', 'Tempo por jogada', [[20, '20s'], [45, '45s'], [90, '90s'], [0, 'Sem limite']]];
@@ -283,6 +285,7 @@ function renderLobby(v) {
   const intro = truco
     ? `<p class="hint" style="margin:0 0 14px">Dois contra dois, parceiros frente a frente (lugares 1 e 3 contra 2 e 4). Até 15 pontos, manilhas fixas (Zap 4♣ › 7♥ › A♠ › 7♦), mão de 14 e mão de ferro. Tem sinal pro parceiro e muita zoeira.</p>`
     : v.game === 'palpite' ? `<p class="hint" style="margin:0 0 14px">Cada rodada todo mundo diz quantas vazas faz. Errou por 2? Perde 2 vidas. A soma dos palpites nunca pode fechar, alguém sempre se ferra. Na rodada de 1 carta, a sua fica na testa: você vê a de todo mundo, menos a sua.</p>`
+    : v.game === 'ludo' ? `<p class="hint" style="margin:0 0 14px">Tire 1 ou 6 pra sair da base, ande com o dado e coma o peão do outro (menos nas casas com estrela). Tirou 6, comeu ou chegou em casa? Joga de novo. Ganha quem levar os 4 peões pra casa.</p>`
     : v.game === 'maumau' ? `<p class="hint" style="margin:0 0 14px">Descarte por naipe ou valor. 8 é curinga, 2 faz o próximo comprar 2 (acumula), Dama pula e Ás inverte. Ficou com 1 carta? Grite MAU-MAU! — se esquecer e alguém pegar, compra 2.</p>`
     : `<p class="hint" style="margin:0 0 14px">De 2 a 6 na mesa. Quem fica sem fichas sai; ganha quem limpar a mesa.</p>`;
   $('rules').innerHTML = intro + opts.map(([k, label, list]) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}">

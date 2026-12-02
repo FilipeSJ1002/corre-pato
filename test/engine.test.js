@@ -244,5 +244,31 @@ check('arremesso: bot leva tomate e às vezes revida', () => {
   assert.ok(back > 5 && back < 35, 'revide fora do esperado: ' + back);
 });
 
+const ludoStep = (room, v, send) => {
+  const g = v.g, R = room.g;
+  for (const c of R.cols) assert.ok(R.pos[c].every(p => p >= -1 && p <= 56), 'peão fora do tabuleiro');
+  if (g.can.roll && Math.random() < 0.8) send({ t: 'roll' });
+  else if (g.can.move.length && Math.random() < 0.8) send({ t: 'move', i: g.can.move[Math.random() * g.can.move.length | 0] });
+};
+check('ludo: 40 partidas 4 cores (1 humano + 3 bots)', () => {
+  for (let k = 0; k < 40; k++) { const r = simGeneric('ludo', { onStep: ludoStep, maxSteps: 120000 }); assert.equal(r.status, 'ended'); }
+});
+check('ludo: 30 partidas 2 cores online com timer', () => {
+  for (let k = 0; k < 30; k++) { const r = simGeneric('ludo', { humans: 2, bots: 0, offline: false, timer: 20, settings: { mode: 2 }, onStep: ludoStep, maxSteps: 120000 }); assert.equal(r.status, 'ended'); }
+});
+check('ludo: comer manda o peão pra base', () => {
+  const { room, pid, token } = createRoom({ code: 'L', game: 'ludo', name: 'A', offline: true });
+  handle(room, { op: 'settings', pid, token, settings: { mode: 2 } });
+  handle(room, { op: 'fillBots', pid, token });
+  handle(room, { op: 'start', pid, token });
+  const g = room.g; let now = Date.now() + 5000;
+  g.pos.r = [3, -1, -1, -1]; g.pos.b = [-1, -1, -1, -1];
+  // azul (início 26) em casa absoluta 5 = posição 31 do azul; vermelho em 3 tirando 2 cai em 5 e come
+  g.pos.b[0] = (5 - 26 + 52) % 52;
+  g.turn = 0; g.phase = 'move'; g.dice = 2; g.rolled = true; g.autoMove = null; g.autoTurn = false;
+  handle(room, { op: 'act', pid, token, a: { t: 'move', i: 0 } }, now);
+  assert.equal(g.pos.r[0], 5); assert.equal(g.pos.b[0], -1); assert.equal(g.after, 'again');
+});
+
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }
 console.log('\ntudo certo');
