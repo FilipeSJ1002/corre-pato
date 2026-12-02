@@ -7,6 +7,7 @@ import { randomFleet as randomFleetN } from '../public/lib/naval.js';
 import * as MS from '../public/lib/misterio.js';
 import * as MG from '../public/lib/magnata.js';
 import * as RB from '../public/lib/rabisco.js';
+import * as STP from '../public/lib/stop.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -457,6 +458,70 @@ check('rabisco: traço inválido e folha cheia são recusados', () => {
   assert.equal(room.g.strokes.length, 0);
 });
 
+
+const stopStep = (room, v, send) => {
+  const g = v.g, R = room.g, me = v.me.seat;
+  if (['letter', 'write', 'stop'].includes(R.phase)) assert.equal(g.answers, null, 'respostas vazaram antes do STOP');
+  if (g.mine) assert.deepEqual(g.mine, R.ans[me]);
+  assert.ok(R.score.every(x => x >= 0));
+  const rnd = n => Math.random() * n | 0;
+  if (g.can.write && Math.random() < 0.3) {
+    const a = g.cats.map((c, k) => (Math.random() < 0.8 ? (Math.random() < 0.85 ? R.letter : 'X') + 'abc' + rnd(9) : ''));
+    send({ t: 'ans', a });
+    if (g.can.stop && Math.random() < 0.05) send({ t: 'stop', a: g.cats.map(() => R.letter + 'zz') });
+  } else if (g.can.vote && Math.random() < 0.3) send({ t: 'vote', c: rnd(g.cats.length), s: rnd(room.seats.length) });
+  else if (g.can.ready && Math.random() < 0.1) send({ t: 'ready' });
+};
+check('stop: 20 partidas (1 humano + 3 bots), pontos 10/5/0 batem', () => {
+  let stops = 0, botPts = 0;
+  for (let k = 0; k < 20; k++) {
+    const r = simGeneric('stop', { onStep: (room, v, send) => {
+      const R = room.g;
+      if (R.phase === 'score' && v.me.seat === 0 && !R._checked) {
+        R._checked = true;
+        if (R.stopBy >= 0) stops++;
+        for (const s of Object.keys(R.pts)) R.pts[s].forEach((p, c) => {
+          assert.ok([0, 5, 10].includes(p));
+          if (p) assert.ok(!STP.autoBad(R.ans[s][c], R.letter), 'pontuou resposta inválida');
+          if (+s > 0) botPts += p;
+        });
+      }
+      if (R.phase !== 'score') delete R._checked;
+      stopStep(room, v, send);
+    }, settings: { rounds: 3 }, maxSteps: 100000 });
+    assert.equal(r.status, 'ended');
+  }
+  assert.ok(stops > 0, 'ninguém gritou STOP'); assert.ok(botPts > 0, 'bots não pontuam');
+});
+check('stop: 10 partidas online 3 humanos + 5 bots, completo', () => {
+  for (let k = 0; k < 10; k++) { const r = simGeneric('stop', { humans: 3, bots: 5, offline: false, timer: 20, settings: { size: 8, rounds: 3, mode: 'completo', time: 60 }, onStep: stopStep, maxSteps: 200000 }); assert.equal(r.status, 'ended'); }
+});
+check('stop: regras de pontos, STOP e votação', () => {
+  let now = 1;
+  const { room, pid, token } = createRoom({ code: 'STST', game: 'stop', name: 'Eu', offline: true, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res; // dois humanos (sala offline só pra simplificar)
+  handle(room, { op: 'start', pid, token }, now);
+  while (room.g.phase !== 'write') { now += 500; tick(room, now); }
+  const L = room.g.letter, n = room.g.cats.length;
+  assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'stop', a: [L + 'a'] } }, now), /Preencha/);
+  handle(room, { op: 'act', pid: b.pid, token: b.token, a: { t: 'ans', a: Array(n).fill(L + 'ola') } }, now);
+  const mine = Array(n).fill('').map((_, k) => (k === 0 ? L + 'ola' : k === 1 ? 'Zzz' + (L === 'Z' ? 'q' : '') : L + 'único' + k));
+  mine[1] = (L === 'A' ? 'B' : 'A') + 'rara';
+  handle(room, { op: 'act', pid, token, a: { t: 'stop', a: mine.map(x => x || L + 'x') } }, now);
+  assert.equal(room.g.phase, 'stop');
+  // Bia derruba minha 3ª resposta
+  now += 4000; tick(room, now);
+  assert.equal(room.g.phase, 'vote');
+  handle(room, { op: 'act', pid: b.pid, token: b.token, a: { t: 'vote', c: 2, s: 0 } }, now);
+  assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'vote', c: 0, s: 0 } }, now), /própria/);
+  handle(room, { op: 'act', pid, token, a: { t: 'ready' } }, now);
+  handle(room, { op: 'act', pid: b.pid, token: b.token, a: { t: 'ready' } }, now);
+  now += 2000; tick(room, now);
+  assert.equal(room.g.phase, 'score');
+  const p = room.g.pts[0];
+  assert.equal(p[0], 5, 'repetida vale 5'); assert.equal(p[1], 0, 'letra errada vale 0'); assert.equal(p[2], 0, 'derrubada pela mesa vale 0'); assert.equal(p[3], 10, 'única vale 10');
+  assert.equal(room.g.pts[1][0], 5);
+});
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }
 

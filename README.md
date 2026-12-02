@@ -14,6 +14,7 @@ Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de 
 | **Ludo** | dado, peões, comer e casa segura · 2 ou 4 |
 | **Batalha Naval** | esconda a frota e afunde a do outro · 1 contra 1, bot fácil/médio/difícil |
 | **Cidade Dorme** | assassino, xerife, médico e cidadãos; noite e dia com narrador, chat e votação · 6 a 10 |
+| **Stop! (Adedonha)** | letra sorteada, categorias, STOP! e conferência com voto 👎; 10 se só você pensou, 5 se repetiu · 2 a 10 |
 | **Rabisco do Pato** | desenha e adivinha: escolha a palavra, desenhe, e os outros chutam no chat; bots desenham também · 2 a 10 |
 
 Pra deixar tudo mais engraçado:
@@ -67,6 +68,7 @@ public/
   js/naval-view.js      tela da Batalha Naval
   js/cidade-view.js     tela da Cidade Dorme
   js/rabisco-view.js    tela do Rabisco do Pato (folha de desenho)
+  js/stop-view.js       tela do Stop! (folha de caderno e conferência)
   js/table.js           peças comuns das mesas de desenho
   js/fun.js             arremessos, balões com voz, câmera e 3D
   js/toons.js           gerador das caras (SVG)
@@ -84,6 +86,7 @@ public/
   lib/naval.js          regras + bot da Batalha Naval
   lib/cidade.js         regras + bots + narrador da Cidade Dorme
   lib/rabisco.js        regras, palavras e rabiscos dos bots do Rabisco do Pato
+  lib/stop.js           regras, categorias e banco de palavras dos bots do Stop!
 test/                   simulações do motor e testes no navegador
 build.mjs               gera dist/ (minificado) para o deploy
 ```
@@ -104,7 +107,7 @@ Com o servidor local, abra `http://localhost:5173/?peer=127.0.0.1:9000`.
 npm test             # simula centenas de partidas de todos os jogos (fichas, placar, nada vazando)
 npm run e2e          # Playwright: menu, jogos offline, sala online com 2 navegadores (precisa do dev + peer)
 GAMES=magnata,misterio,ludo,naval,cidade node test/e2e-games.mjs   # fumaça dos jogos de tabuleiro/festa
-node test/e2e-social.mjs   # editor de personagem + voz com 3 navegadores (microfone falso)
+node test/e2e-social.mjs   # editor, voz (3 navegadores, microfone falso), Rabisco e Stop online
 ```
 
 ## Deploy no Vercel

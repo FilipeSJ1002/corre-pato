@@ -243,3 +243,8 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tile-rabisco .duck{animation:tokbob 2.4s ease-in-out infinite}
 @keyframes rbDoodle{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(6px,-4px) rotate(8deg)}50%{transform:translate(-4px,3px) rotate(-6deg)}75%{transform:translate(4px,4px) rotate(4deg)}}
 .tile-rabisco .tile-text b{color:#2b1a08}
+.tile-stop{background:linear-gradient(135deg,#e63946,#9d0208)}
+.tile-stop .tile-art{gap:6px;align-items:center}
+.tile-stop .lt{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#fffdf5;color:#d62839;font:400 32px/1 Limelight,serif;transform:rotate(-6deg);box-shadow:0 4px 0 #0006;animation:stTile 2.6s ease-in-out infinite}
+.tile-stop .hand{font-size:34px;animation:tokbob 1.8s ease-in-out infinite}
+@keyframes stTile{0%,70%,100%{transform:rotate(-6deg)}80%{transform:rotate(6deg) scale(1.1)}90%{transform:rotate(-10deg)}}

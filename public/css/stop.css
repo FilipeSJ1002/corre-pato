@@ -1,0 +1,87 @@
+/* Stop! (Adedonha): letra, folha de caderno, votação e placar. Escopado em .st */
+.sto{position:relative;display:flex;flex-direction:column;gap:10px;max-width:980px;margin:0 auto}
+.st-head{display:flex;align-items:center;gap:14px}
+.st-letter{width:84px;height:84px;flex:none;display:grid;place-items:center;border-radius:20px;background:#fffdf5;color:#d62839;font:400 58px/1 Limelight,serif;border:4px solid var(--toon-ink,#1d1d1b);box-shadow:0 6px 0 var(--toon-ink,#1d1d1b);transform:rotate(-4deg)}
+.st-letter.spin{animation:stShake .18s infinite alternate}
+.st-letter.land{animation:stLand .6s ease-out}
+@keyframes stShake{from{transform:rotate(-8deg) scale(.96)}to{transform:rotate(6deg) scale(1.04)}}
+@keyframes stLand{0%{transform:rotate(-4deg) scale(1.6)}60%{transform:rotate(-4deg) scale(.9)}100%{transform:rotate(-4deg) scale(1)}}
+.st-info{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.st-info b{font:400 22px/1.1 Limelight,serif;color:var(--brass)}
+.st-info span{font-weight:700;color:var(--ink)}
+.st-time{font:800 24px Outfit,sans-serif;color:var(--ink);min-width:52px;text-align:right}
+.st-time.hurry{color:#ff5d6c;animation:rbPulse .5s infinite alternate}
+.st-bar{height:6px;border-radius:6px;background:#0005;overflow:hidden}
+.st-bar i{display:block;height:100%;background:linear-gradient(90deg,#4cc9f0,#4361ee);transition:width .25s linear}
+.st-players{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.st-p{position:relative;display:flex;align-items:center;gap:8px;flex:none;padding:5px 12px 5px 5px;border-radius:999px;background:#0f261c;border:1px solid var(--line)}
+.st-p.me{border-color:var(--brass)}
+.st-p.stopper{background:#5a1f24;border-color:#ff5d6c}
+.st-p .toon{width:38px;height:38px;border-radius:50%;overflow:hidden;border:2px solid #0b1d15;background:#8ecae6;padding:0;cursor:pointer;flex:none}
+.st-p .toon svg{width:100%;height:100%;display:block}
+.st-p span{display:flex;flex-direction:column;line-height:1.15;min-width:70px}
+.st-p b{font-size:13px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.st-p small{color:var(--mute);font-weight:600;font-size:12px}
+.st-p em{color:#3ddc84;font-style:normal;font-weight:800}
+.st-p .prog{display:block;height:5px;border-radius:4px;background:#0006;margin-top:3px;overflow:hidden}
+.st-p .prog i{display:block;height:100%;background:#3ddc84;transition:width .3s}
+.st-wait{display:grid;place-items:center;min-height:240px;font:400 28px Limelight,serif;color:var(--brass)}
+/* folha de caderno */
+.st-sheet{position:relative;background:#fffdf5;color:#24180c;border-radius:16px;padding:18px 18px 18px 54px;border:4px solid var(--toon-ink,#1d1d1b);box-shadow:0 8px 0 var(--toon-ink,#1d1d1b),0 16px 30px #0006;
+  background-image:linear-gradient(90deg,transparent 40px,#e6394666 40px,#e6394666 42px,transparent 42px),repeating-linear-gradient(#fffdf5 0 43px,#9fc3e8 43px 44px);transition:transform .2s}
+.st-sheet.stopped{transform:rotate(-.6deg);box-shadow:0 8px 0 #d62839,0 0 0 4px #d62839}
+.st-lines{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));column-gap:28px}
+.st-lines label{display:flex;align-items:flex-end;gap:10px;height:44px}
+.st-lines span{font:700 12px/1.05 Outfit,sans-serif;color:#7a5a2a;text-transform:uppercase;letter-spacing:.03em;min-width:84px;max-width:42%;padding-bottom:9px}
+.st-lines input{flex:1;min-width:0;border:0;background:transparent;font:600 21px/1 Outfit,sans-serif;color:#1d3a8a;padding:6px 2px 8px;outline:none}
+.st-lines input:focus{background:#ffe08a55;border-radius:6px}
+.st-lines input:disabled{color:#555}
+.st-stopbtn{display:block;margin:16px auto 0;width:min(320px,100%);height:64px;border-radius:999px;border:4px solid var(--toon-ink,#1d1d1b);background:#e63946;color:#fff;font:400 34px/1 Limelight,serif;letter-spacing:.06em;cursor:pointer;box-shadow:0 6px 0 var(--toon-ink,#1d1d1b);transition:transform .1s}
+.st-stopbtn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 var(--toon-ink,#1d1d1b)}
+.st-stopbtn:disabled{background:#b9a9a9;cursor:not-allowed;opacity:.7}
+.st-stamp{position:fixed;left:50%;top:40%;z-index:50;transform:translate(-50%,-50%) rotate(-10deg);display:flex;flex-direction:column;align-items:center;font:400 86px/1 Limelight,serif;color:#fff;background:#e63946;border:6px solid #fff;border-radius:26px;padding:14px 34px;box-shadow:0 10px 30px #000a;pointer-events:none;animation:stStamp 2.2s ease-out forwards}
+.st-stamp small{font:700 18px Outfit,sans-serif}
+@keyframes stStamp{0%{transform:translate(-50%,-50%) rotate(-10deg) scale(2.4);opacity:0}12%{transform:translate(-50%,-50%) rotate(-10deg) scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(-10deg) scale(.9)}}
+/* conferência */
+.st-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.st-card{background:#fffdf5;color:#24180c;border-radius:16px;border:3px solid var(--toon-ink,#1d1d1b);box-shadow:0 5px 0 var(--toon-ink,#1d1d1b);padding:10px 12px}
+.st-card h3{margin:0 0 6px;font:800 15px Outfit,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#7a5a2a;display:flex;justify-content:space-between}
+.st-card h3 small{font:400 20px Limelight,serif;color:#d62839}
+.st-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.st-card li{display:flex;align-items:center;gap:8px;padding:3px 4px;border-radius:10px}
+.st-card li.me{background:#ffe08a55}
+.st-card li.x .a span{text-decoration:line-through;color:#999}
+.st-card .f{width:30px;height:30px;flex:none;border-radius:50%;overflow:hidden;background:#8ecae6;border:2px solid #24180c}
+.st-card .f svg{width:100%;height:100%;display:block}
+.st-card .a{display:flex;flex-direction:column;line-height:1.1;flex:1;min-width:0}
+.st-card .a small{font-size:11px;color:#8a7a60;font-weight:700}
+.st-card .a span{font:700 17px Outfit,sans-serif;color:#1d3a8a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-card em{font-style:normal;font-size:11px;font-weight:800;border-radius:8px;padding:2px 6px;white-space:nowrap}
+.st-card em.bad{background:#e6394622;color:#b3202c}
+.st-card em.dup{background:#ffd60a44;color:#7a5a00}
+.st-no{border:2px solid #24180c33;background:#fff;border-radius:10px;padding:4px 8px;font-size:14px;cursor:pointer;white-space:nowrap}
+.st-no.on{background:#e63946;border-color:#b3202c;color:#fff}
+.st-n{font-size:13px;color:#b3202c;font-weight:800}
+.st-card .pts{min-width:30px;text-align:center;border-radius:10px;padding:3px 6px;font:800 14px Outfit,sans-serif;background:#eee;color:#888}
+.st-card .pts.p10{background:#2a9d4b;color:#fff}
+.st-card .pts.p5{background:#ffd60a;color:#4a3a00}
+.st-foot{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:12px}
+.st-foot p{margin:0}
+/* final */
+.st-final{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#0009;padding:16px}
+.st-final .box{background:#fffdf5;color:#24180c;border:4px solid var(--toon-ink,#1d1d1b);border-radius:22px;padding:20px 24px;box-shadow:0 8px 0 var(--toon-ink,#1d1d1b);width:min(420px,100%);text-align:center;max-height:90vh;overflow:auto}
+.st-final h2{font:400 30px/1.1 Limelight,serif;color:#d62839;margin:0 0 10px}
+.st-final ol{list-style:none;margin:0 0 12px;padding:0;text-align:left}
+.st-final li{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px dashed #0002;font-weight:700}
+.st-final .m{width:26px;text-align:center;font-size:18px}
+.st-final .f{width:36px;height:36px;border-radius:50%;overflow:hidden;background:#8ecae6;border:2px solid #24180c}
+.st-final .f svg{width:100%;height:100%;display:block}
+.st-final b{margin-left:auto;color:#2a7a3b}
+@media (max-width:600px){
+  .st-letter{width:66px;height:66px;font-size:44px}
+  .st-info b{font-size:18px}
+  .st-sheet{padding:14px 12px 14px 44px;background-image:linear-gradient(90deg,transparent 32px,#e6394666 32px,#e6394666 34px,transparent 34px),repeating-linear-gradient(#fffdf5 0 43px,#9fc3e8 43px 44px)}
+  .st-lines span{min-width:70px;font-size:11px}
+  .st-lines input{font-size:19px}
+  .st-stamp{font-size:60px}
+}

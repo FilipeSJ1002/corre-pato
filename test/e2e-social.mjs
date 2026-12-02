@@ -1,11 +1,12 @@
-// Editor de personagem e chat de voz no navegador.
+// Editor de personagem, chat de voz e jogos de festa (Rabisco, Stop) com 2–3 navegadores.
 // Uso: node test/e2e-social.mjs  (precisa de: node test/serve.mjs 5173  e  npx peerjs --port 9000 --host 127.0.0.1)
+// ONLY=editor,voice,rabisco,stop escolhe as partes.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:5173';
 const OUT = process.env.OUT || '/tmp';
-const ONLY = process.env.ONLY || 'editor,voice,rabisco';
+const ONLY = process.env.ONLY || 'editor,voice,rabisco,stop';
 const errors = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -108,6 +109,38 @@ if (ONLY.includes('rabisco')) {
   await sleep(400);
   await A.screenshot({ path: `${OUT}/rb-guest.png` });
   console.log('rabisco ok: palavra', word, '| traço chegou', seen);
+}
+if (ONLY.includes('stop')) {
+  const q = '?peer=127.0.0.1:9000&nosw';
+  const H = await page('st-host'), A = await page('st-guest', { width: 412, height: 860 });
+  await H.goto(BASE + '/' + q); await H.fill('#nick', 'Host');
+  await H.click('.game-tile[data-game="stop"]'); await H.click('#create');
+  await H.waitForSelector('#lobby:not([hidden])');
+  const code = (await H.textContent('#codeBig')).replace(/\W/g, '');
+  await A.goto(BASE + '/' + q); await A.fill('#nick', 'Ana'); await A.fill('#code', code); await A.click('#join');
+  await A.waitForSelector('#lobby:not([hidden])');
+  await H.click('#startBtn');
+  for (const P of [H, A]) await P.waitForSelector('.st-sheet input:not([disabled])', { timeout: 15000 });
+  const L = (await H.textContent('#stLetter')).trim();
+  const fill = async (P, tag) => { const ins = await P.$$('.st-sheet input'); for (let k = 0; k < ins.length; k++) await ins[k].fill(L + tag + k); };
+  await fill(H, 'host'); await fill(A, 'ana');
+  // a Ana grita STOP; o anfitrião ainda escreve uma última coisa nos segundos que sobram
+  await A.click('#stStop');
+  await H.waitForSelector('.st-sheet.stopped', { timeout: 5000 }).catch(() => errors.push('stop: o anfitrião não viu o STOP'));
+  await (await H.$('.st-sheet input')).fill(L + 'ultima');
+  await H.waitForSelector('.st-cards', { timeout: 10000 });
+  const txt = await H.textContent('.st-cards');
+  if (!txt.includes(L + 'ana0')) errors.push('stop: resposta da convidada não apareceu na conferência');
+  if (!txt.includes(L + 'ultima')) errors.push('stop: o que escrevi durante o STOP se perdeu');
+  // o anfitrião derruba a 1ª resposta da Ana
+  await H.click('.st-card:first-child .st-no');
+  await A.waitForSelector('.st-card:first-child .st-n', { timeout: 5000 }).catch(() => errors.push('stop: voto não chegou na convidada'));
+  for (const P of [H, A]) await P.click('#stReady');
+  await A.waitForSelector('.st-card .pts', { timeout: 10000 });
+  const pts = await A.$$eval('.st-card:first-child li.me .pts', e => e.map(x => x.textContent));
+  if (pts[0] !== '0') errors.push('stop: resposta derrubada ainda pontuou (' + pts[0] + ')');
+  await A.screenshot({ path: OUT + '/st-guest.png' });
+  console.log('stop ok: letra', L, '| 1ª resposta da Ana depois do voto vale', pts[0]);
 }
 await browser.close();
 console.log(errors.length ? 'ERROS:\n' + errors.join('\n') : 'sem erros');
