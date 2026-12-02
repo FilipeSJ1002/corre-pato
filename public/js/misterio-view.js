@@ -11,7 +11,8 @@ const face = key => toon(lookOf({ ch: key }), 'none');
 function cardHtml(c, extra = '') {
   const [t, id] = c.split(':');
   if (t === 's') return `<div class="ms-card s${extra}">${face(id)}<b>${esc(cardName(c))}</b></div>`;
-  const e = (t === 'i' ? ITEMS : PLACES).find(x => x[0] === id)[1];
+  if (t === 'p') return `<div class="ms-card p${extra}"><i class="pic" style="background-image:url(/img/ms-${id}.webp)"></i><b>${esc(cardName(c))}</b></div>`;
+  const e = ITEMS.find(x => x[0] === id)[1];
   return `<div class="ms-card ${t}${extra}"><span class="e">${e}</span><b>${esc(cardName(c))}</b></div>`;
 }
 

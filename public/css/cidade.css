@@ -1,6 +1,6 @@
 /* Cidade Dorme: Patópolis à noite e de dia. Escopado em .cd. */
 body[data-game="cidade"]{background:#0b1026}
-.cd{--ink2:#1a0d04;position:relative;max-width:900px;margin:0 auto;border-radius:28px;overflow:hidden;padding:0 0 18px;transition:background 1.2s}
+.cd{--ink2:#1a0d04;position:relative;z-index:0;max-width:900px;margin:0 auto;border-radius:28px;overflow:hidden;padding:0 0 18px;transition:background 1.2s}
 .cd.night{background:linear-gradient(#0b1026,#1b2150 55%,#2a2e5e)}
 .cd.day{background:linear-gradient(#5ec8ff,#a8e2ff 55%,#d6f2ff)}
 .cd-sky{position:relative;height:120px;color:#0b1026}
@@ -73,3 +73,10 @@ body[data-cam="3d"] .cd-ring{transform:perspective(1100px) rotateX(22deg);transf
 .cd-all li{display:flex;justify-content:space-between;background:#0000000d;border-radius:8px;padding:4px 10px}
 @media (max-width:600px){.cd-ring{aspect-ratio:1/1.05}.cd-ring::before{inset:12% 6%}.cd-p .toon{width:46px}.cd-p b{font-size:11px;max-width:9ch}.cd-narr p{font-size:15px}.cd-sky{height:96px}.cd-pick button{width:68px}}
 @media (prefers-reduced-motion:reduce){.cd *{animation:none!important}}
+
+.cd::before,.cd::after{content:"";position:absolute;left:0;right:0;top:0;aspect-ratio:1264/848;z-index:-1;pointer-events:none;background:center top/cover no-repeat;transition:opacity 1.2s;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.cd::before{background-image:url(/img/cd-night.webp)}
+.cd::after{background-image:url(/img/cd-day.webp);opacity:0}
+.cd.day::before{opacity:0}.cd.day::after{opacity:1}
+.cd-sky{height:clamp(120px,26vw,220px)}
+.cd-sky>*{display:none}

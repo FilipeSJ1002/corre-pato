@@ -416,3 +416,19 @@ function boot() {
   show('menu');
 }
 boot();
+
+// ---- app instalável (PWA): funciona no Android, iPhone, Windows, Mac e Linux ----
+if ('serviceWorker' in navigator && !/[?&]nosw\b/.test(location.search)) {
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+addEventListener('appinstalled', () => { installEvt = null; $('installBtn').hidden = true; toast('App instalado! Procure o pato na tela inicial 🦆'); });
+if (isIOS && !standalone) $('installBtn').hidden = false;
+$('installBtn').addEventListener('click', async () => {
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $('installBtn').hidden = true; }
+  else if (isIOS) toast('No iPhone/iPad: toque em Compartilhar ⬆️ e depois em "Adicionar à Tela de Início"');
+  else toast('Abra o menu do navegador e escolha "Instalar app" ou "Adicionar à tela inicial"');
+});

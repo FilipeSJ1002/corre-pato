@@ -1,6 +1,7 @@
 # Corre, Pato! 🦆
 
-Jogos de carta com os amigos, direto no navegador. Sem cadastro e sem banco de dados.
+Cartas, tabuleiro e jogos de festa com os amigos. Roda no navegador de qualquer sistema (Windows, Mac, Linux,
+Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de dados.
 
 | Jogo | Em resumo |
 |---|---|
@@ -8,11 +9,18 @@ Jogos de carta com os amigos, direto no navegador. Sem cadastro e sem banco de d
 | **Truco Mineiro** | 2 contra 2 até 15, manilhas fixas, sinais pro parceiro, zoeira com voz |
 | **Fodinha** | palpite de vazas; errou por X, perde X vidas; na rodada de 1 carta ela fica na testa |
 | **Mau-Mau** | descarte por naipe/valor; 8 curinga, 2 compra 2, Dama pula, Ás inverte; grite MAU-MAU com 1 carta |
+| **Patópolis** | jogo de imóveis original: compre, cobre aluguel, construa casinhas, fuja da Lagoa e das Fofocas · 2 a 6 |
+| **Mistério do Pão de Queijo** | dedução: quem comeu, com o quê e onde? palpites secretos, bloquinho e acusação · 3 a 6 |
+| **Ludo** | dado, peões, comer e casa segura · 2 ou 4 |
+| **Batalha Naval** | esconda a frota e afunde a do outro · 1 contra 1, bot fácil/médio/difícil |
+| **Cidade Dorme** | assassino, xerife, médico e cidadãos; noite e dia com narrador, chat e votação · 6 a 10 |
 
 Pra deixar tudo mais engraçado:
 - **Turma de personagens** desenhados (Dona Neide, Zé Blefe, Tio do Pavê, Bia Fichinha…) com expressões e bordões; você escolhe o seu no menu.
 - **Arremessos**: clique na cara de alguém e jogue tomate, chinelo, ovo, pão de queijo, rosa ou beijo. Bot revida.
 - **Visão 3D**: a mesa deita em perspectiva, cartas viram em 3D e a câmera treme nos momentos grandes (botão 3D na barra).
+- **Arte ilustrada** (gerada com IA e otimizada em `public/img/`): cidade de Patópolis, cômodos da casa da vó, vila de noite e de dia, mar, madeira, feltro, verso das cartas e o ícone do app.
+- **App instalável (PWA)**: botão *Instalar o app* no menu (no iPhone: Compartilhar → Adicionar à Tela de Início). Instalado, abre em tela cheia e **joga contra bots mesmo sem internet**.
 
 - **Menu**: escolhe o jogo, o apelido, e cria sala, joga contra bots ou entra com código.
 - **Salas com código**: 4 letras + link de convite (copiar ou mandar no WhatsApp).
@@ -40,12 +48,21 @@ public/
   index.html            telas (menu, lobby, jogo)
   css/app.css           menu, lobby e mesa do poker
   css/truco.css         mesa do truco (do protótipo, escopada em .tr)
+  css/*.css             um arquivo por jogo de tabuleiro/festa (escopado)
+  img/                  ilustrações, texturas e ícones do app
+  manifest.webmanifest  dados do app instalável
+  sw.js                 service worker (cache para jogar offline)
   js/app.js             navegação, lobby, sessões
   js/net.js             anfitrião / convidado (PeerJS) e modo offline
   js/poker-view.js      tela do poker
   js/truco-view.js      tela do truco (caras, sons, voz, efeitos)
   js/palpite-view.js    tela da Fodinha
   js/maumau-view.js     tela do Mau-Mau
+  js/magnata-view.js    tela do Patópolis
+  js/misterio-view.js   tela do Mistério
+  js/ludo-view.js       tela do Ludo
+  js/naval-view.js      tela da Batalha Naval
+  js/cidade-view.js     tela da Cidade Dorme
   js/table.js           peças comuns das mesas de desenho
   js/fun.js             arremessos, balões com voz, câmera e 3D
   js/toons.js           gerador das caras (SVG)
@@ -55,6 +72,11 @@ public/
   lib/truco.js          regras + bots + falas do truco
   lib/palpite.js        regras + bots da Fodinha
   lib/maumau.js         regras + bots do Mau-Mau
+  lib/magnata.js        regras + bots do Patópolis
+  lib/misterio.js       regras + bots do Mistério
+  lib/ludo.js           regras + bots do Ludo
+  lib/naval.js          regras + bot da Batalha Naval
+  lib/cidade.js         regras + bots + narrador da Cidade Dorme
 test/                   simulações do motor e testes no navegador
 build.mjs               gera dist/ (minificado) para o deploy
 ```
@@ -72,8 +94,9 @@ Com o servidor local, abra `http://localhost:5173/?peer=127.0.0.1:9000`.
 ## Testes
 
 ```bash
-npm test             # simula centenas de partidas de poker e truco (fichas, placar, nada vazando)
+npm test             # simula centenas de partidas de todos os jogos (fichas, placar, nada vazando)
 npm run e2e          # Playwright: menu, jogos offline, sala online com 2 navegadores (precisa do dev + peer)
+GAMES=magnata,misterio,ludo,naval,cidade node test/e2e-games.mjs   # fumaça dos jogos de tabuleiro/festa
 ```
 
 ## Deploy no Vercel

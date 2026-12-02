@@ -85,10 +85,10 @@ export function mount(root, ctx) {
     if (c.build.length && c.build.length <= 2) c.build.forEach(i => b.push(`<button class="btn line small" data-a="build" data-i="${i}">🏠 Construir em ${esc(BOARD[i][0])} (−${fmt(houseCost(i))})</button>`));
     if (c.end) b.push('<button class="btn gold" data-a="end">Terminar a vez</button>');
     const who = V.seats[G.turn]?.name || '';
-    q('mgCenter').innerHTML = `<h2>Patópolis</h2><div class="mg-dice">${DIE[G.dice[0]]}${DIE[G.dice[1]]}</div>
+    q('mgCenter').innerHTML = `<div class="mg-hud"><h2>Patópolis</h2><div class="mg-dice">${DIE[G.dice[0]]}${DIE[G.dice[1]]}</div>
       ${G.card ? `<div class="mg-card">🗣️ ${esc(G.card.t)}</div>` : ''}
       <p class="mg-msg">${esc(G.turn === me && G.phase === 'roll' ? (G.jail[me] ? 'Você está na Lagoa: tire dupla ou pague o bote.' : 'Sua vez! Jogue os dados.') : G.msg || `Vez de ${who}`)}</p>
-      <div class="mg-act">${anim ? '' : b.join('')}</div>${!anim && c.build.length > 2 ? '<small class="mg-hint">🔨 Toque num imóvel seu que está brilhando pra construir uma casinha</small>' : ''}<small class="mg-round">Rodada ${G.round}${G.rounds ? ` de ${G.rounds}` : ''}</small>`;
+      <div class="mg-act">${anim ? '' : b.join('')}</div>${!anim && c.build.length > 2 ? '<small class="mg-hint">🔨 Toque num imóvel seu que está brilhando pra construir uma casinha</small>' : ''}<small class="mg-round">Rodada ${G.round}${G.rounds ? ` de ${G.rounds}` : ''}</small></div>`;
     q('mgLog').innerHTML = G.log.slice(0, 5).map(x => `<li>${esc(x)}</li>`).join('');
     const o = q('mgOver');
     if (V.status === 'ended' && G.ranking) {

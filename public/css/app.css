@@ -145,8 +145,8 @@ h1,h2{margin:0;font-weight:400}
 
 /* ---------- mesa (poker) ---------- */
 .pk .table{position:relative;width:min(100%,1000px);aspect-ratio:16/9.4;margin:0 auto}
-.pk .rim{position:absolute;inset:7% 5%;border-radius:999px;background:linear-gradient(170deg,#7a3322,#4a1a12 45%,#2c0d08);box-shadow:0 40px 80px #000c,inset 0 2px 0 #b0604466,inset 0 -6px 18px #0008}
-.pk .felt{position:absolute;inset:3.4% 2.4%;border-radius:999px;background:radial-gradient(ellipse at 50% 38%,var(--felt-hi),var(--felt) 50%,var(--felt-lo));box-shadow:inset 0 0 50px #000a,inset 0 0 0 2px #e9c46a2a;overflow:hidden}
+.pk .rim{position:absolute;inset:7% 5%;border-radius:999px;background:linear-gradient(170deg,#7a332255,#2c0d08aa),url(/img/wood.webp) 0 0/380px,#4a1a12;box-shadow:0 40px 80px #000c,inset 0 2px 0 #b0604466,inset 0 -6px 18px #0008}
+.pk .felt{position:absolute;inset:3.4% 2.4%;border-radius:999px;background:radial-gradient(ellipse at 50% 38%,#2fae7266,transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 55%,#0007),linear-gradient(#11603f8c,#11603f8c),url(/img/felt.webp) 0 0/260px,var(--felt);box-shadow:inset 0 0 50px #000a,inset 0 0 0 2px #e9c46a2a;overflow:hidden}
 .pk .felt::before{content:"";position:absolute;inset:11% 9%;border-radius:999px;border:1.5px solid #e9c46a38}
 .pk .felt::after{content:"Corre, Pato!";position:absolute;left:50%;top:74%;transform:translate(-50%,-50%);font:clamp(14px,2.4vw,26px) Limelight,serif;color:#ffffff14;white-space:nowrap}
 .pk .pk-seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;transition:opacity .3s;z-index:2}
@@ -178,7 +178,7 @@ h1,h2{margin:0;font-weight:400}
 .pk .card .su{position:absolute;top:30%;left:11%;font-size:calc(var(--cw)*.22);line-height:1}
 .pk .card .big{position:absolute;right:9%;bottom:5%;font-size:calc(var(--cw)*.56);line-height:1}
 .pk .card.red{color:var(--red)}
-.pk .card.back{background:repeating-linear-gradient(45deg,#8a2232 0 4px,#62141f 4px 8px);border:calc(var(--cw)*.06) solid #f3efe4}
+.pk .card.back{background:url(/img/card-back.webp) center/cover,#8a2232;border:calc(var(--cw)*.06) solid #f3efe4}
 .pk .card.slot{background:none;box-shadow:none;border:1.5px dashed #ffffff26}
 .pk .card.best{box-shadow:0 0 0 2px var(--brass),0 0 18px #e9c46aaa}
 .pk .deal{animation:pk-deal .5s cubic-bezier(.2,.8,.3,1.15) both;animation-delay:var(--d,0ms)}
