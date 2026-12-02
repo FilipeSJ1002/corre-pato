@@ -18,6 +18,7 @@ export const power = (c, vira) => (c[0] === manRank(vira) ? 20 + SUITP[c[1]] : O
 const alive = g => g.lives.map((l, i) => (l > 0 ? i : -1)).filter(i => i >= 0);
 const nextAlive = (g, i) => { const n = g.lives.length; for (let k = 1; k <= n; k++) { const j = ((i + k) % n + n) % n; if (g.lives[j] > 0) return j; } return i; };
 const pick = a => a[Math.random() * a.length | 0];
+const nice = c => (c[0] === 'T' ? '10' : c[0]) + ({ s: '♠', h: '♥', d: '♦', c: '♣' })[c[1]];
 
 function fx(room, ev, delay = 0, vis) {
   const g = room.g, e = { id: ++g.fxId, at: g.now + delay, ...ev };
@@ -56,7 +57,7 @@ function startRound(room, now) {
   g.lead = g.turn = nextAlive(g, g.dealer);
   g.phase = 'bet';
   g.msg = g.n === 1 ? 'Rodada de 1 carta: a sua está na testa!' : `Rodada de ${g.n} cartas — quantas você faz?`;
-  log(g, `Rodada ${g.roundNo}: ${g.n} ${g.n === 1 ? 'carta' : 'cartas'}, vira ${g.vira}`);
+  log(g, `Rodada ${g.roundNo}: ${g.n} ${g.n === 1 ? 'carta' : 'cartas'}, vira ${nice(g.vira)}`);
   fx(room, { k: 'deal' });
   if (g.n === 1) {
     fx(room, { k: 'stamp', t: 'NA TESTA!' }, 500);

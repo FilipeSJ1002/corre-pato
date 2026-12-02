@@ -467,3 +467,6 @@ export const sound = {
     return soundOn;
   },
 };
+
+// Som e voz compartilhados com os outros jogos.
+export { sfx, speak };

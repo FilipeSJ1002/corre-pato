@@ -185,8 +185,8 @@ export class HostSession {
 }
 
 export class GuestSession {
-  constructor({ code, name, saved }) {
-    Object.assign(this, { code, name, isHost: false });
+  constructor({ code, name, av, saved }) {
+    Object.assign(this, { code, name, av, isHost: false });
     this.pid = saved?.pid; this.token = saved?.token;
     this.pending = new Map(); this.seq = 0; this.closed = false; this.joined = false;
     this.lastVer = -1; this.poke = 0; this.retry = 0; this.failures = 0;
@@ -242,7 +242,7 @@ export class GuestSession {
     conn.on('open', async () => {
       clearTimeout(dead);
       try {
-        const r = await this.call({ op: 'join', name: this.name, pid: this.pid, token: this.token });
+        const r = await this.call({ op: 'join', name: this.name, av: this.av, pid: this.pid, token: this.token });
         this.pid = r.res.pid; this.token = r.res.token; this.joined = true; this.failures = 0;
         store.set('mv_guest_' + this.code, { pid: this.pid, token: this.token, t: Date.now() });
         this.onStatus(null);

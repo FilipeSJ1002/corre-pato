@@ -22,6 +22,7 @@ function talk(room, seat, kind, mood = 'normal', delay = 0, chance = 1) {
 }
 function log(g, t) { g.log.unshift(t); g.log.length = Math.min(g.log.length, 8); }
 const top = g => g.pile[g.pile.length - 1];
+const nice = c => (c[0] === 'T' ? '10' : c[0]) + ({ s: '♠', h: '♥', d: '♦', c: '♣' })[c[1]];
 
 export function start(room, now) {
   room.g = {
@@ -99,7 +100,7 @@ function play(room, seat, k, suit, now) {
     if (active(g).length === 2) steps = 2; else g.dir *= -1;
     fx(room, { k: 'stamp', t: 'INVERTE!', small: 1 }); fx(room, { k: 'sfx', s: 'whoosh' }); talk(room, seat, 'reverse', 'brag', 200, 0.4);
   } else if (card[0] === '8') { fx(room, { k: 'stamp', t: 'CURINGA!', small: 1 }); talk(room, seat, 'wild', 'brag', 200, 0.4); }
-  log(g, `${name} joga ${card}${card[0] === '8' ? ` e pede ${({ s: '♠', h: '♥', d: '♦', c: '♣' })[g.suit]}` : ''}`);
+  log(g, `${name} joga ${nice(card)}${card[0] === '8' ? ` e pede ${({ s: '♠', h: '♥', d: '♦', c: '♣' })[g.suit]}` : ''}`);
   const left = g.hands[seat].length;
   if (!left) return winRound(room, seat, now);
   if (left === 1) {

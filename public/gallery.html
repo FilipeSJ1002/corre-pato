@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><body style="background:#123;margin:10px;font:12px sans-serif;color:#fff">
+<div id="g" style="display:grid;grid-template-columns:110px repeat(8,80px);gap:6px;align-items:center"></div>
+<script type="module">
+import { toon } from '/js/toons.js'; import { CAST, LOOKS } from '/lib/cast.js';
+const E=['none','laugh','sad','shout','smug','shock','hit','love'];
+const rows=[...Object.entries(CAST).map(([k,c])=>[c.name,c.look]),...LOOKS.map(l=>[l.name,l.look])];
+document.getElementById('g').innerHTML=rows.map(([n,l])=>`<b>${n}</b>`+E.map(e=>`<div style="width:80px;height:80px;border-radius:50%;overflow:hidden;background:#2a4a3a">${toon(l,e)}</div>`).join('')).join('');
+</script>

@@ -5,13 +5,19 @@ import { HostSession, GuestSession, store } from './net.js';
 import { $, esc, toast, confirmDialog, initials, clock } from './ui.js';
 import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
+import * as palpiteView from './palpite-view.js';
+import * as maumauView from './maumau-view.js';
+import { toon } from './toons.js';
+import { LOOKS, lookOf } from '../lib/cast.js';
+import { applyCam, toggleCam, camMode } from './fun.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
+let avatar = store.get('mv_av') || LOOKS[Math.random() * LOOKS.length | 0].id;
 const seenFeed = new Set();
 const baseTitle = document.title;
 
@@ -59,8 +65,8 @@ function teardown(keep) {
 }
 
 async function createOffline(game) {
-  const { room, pid, token } = createRoom({ code: 'SOLO', game, name: nick(), offline: true });
-  if (game === 'poker') for (let k = 0; k < 3; k++) handle(room, { op: 'addBot', pid, token, seat: k + 1 });
+  const { room, pid, token } = createRoom({ code: 'SOLO', game, name: nick(), av: avatar, offline: true });
+  if (game !== 'truco') for (let k = 0; k < 3; k++) handle(room, { op: 'addBot', pid, token, seat: k + 1 });
   else handle(room, { op: 'fillBots', pid, token });
   attach(new HostSession({ room, pid, token, online: false }));
   session.changed(true);
@@ -70,7 +76,7 @@ async function createOnline(game) {
   const done = busy($('create'), 'Abrindo a sala…');
   try {
     for (let attempt = 0; ; attempt++) {
-      const { room, pid, token } = createRoom({ code: newCode(), game, name: nick() });
+      const { room, pid, token } = createRoom({ code: newCode(), game, name: nick(), av: avatar });
       const s = new HostSession({ room, pid, token, online: true });
       try { await s.listen(); attach(s); break; }
       catch (e) { s.close(); if (!e.taken || attempt > 4) throw e; }
@@ -94,7 +100,7 @@ async function joinOnline(code) {
   code = normCode(code);
   if (code.length !== 4) { toast('O código tem 4 letras', 'err'); $('code').focus(); return; }
   const done = busy($('join'), 'Entrando…');
-  const s = new GuestSession({ code, name: nick(), saved: store.get('mv_guest_' + code) });
+  const s = new GuestSession({ code, name: nick(), av: avatar, saved: store.get('mv_guest_' + code) });
   s.onView = v => { if (session === s) onView(v); else first = v; };
   let first = null;
   try {
@@ -144,7 +150,7 @@ function onView(v) {
 
 function feedToasts(v) {
   for (const f of v.feed) {
-    if (f.kind === 'react') continue;
+    if (f.kind !== 'join' && f.kind !== 'leave') continue;
     const key = `${f.kind}:${f.name}:${f.t}`;
     if (seenFeed.has(key)) continue;
     seenFeed.add(key);
@@ -187,13 +193,9 @@ function renderBar(v) {
       r.dataset.kind = 'poker';
     }
     r.hidden = false;
-  } else if (v.game === 'truco') {
-    if (r.dataset.kind !== 'truco') {
-      r.innerHTML = `<button id="sndBtn" class="snd" aria-pressed="${trucoView.sound.on}">${trucoView.sound.on ? '🔊' : '🔈'}</button>`;
-      r.dataset.kind = 'truco';
-    }
-    r.hidden = false;
-  } else r.hidden = true;
+  } else { r.hidden = true; r.dataset.kind = ''; }
+  $('sndBtn').textContent = trucoView.sound.on ? '🔊' : '🔈';
+  $('camBtn').setAttribute('aria-pressed', camMode() === '3d');
   const banner = $('banner');
   if (v.me.afk) {
     banner.className = 'banner';
@@ -209,16 +211,16 @@ let lastReact = 0;
 $('reacts').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.id === 'sndBtn') {
-    const on = trucoView.sound.toggle();
-    b.textContent = on ? '🔊' : '🔈'; b.setAttribute('aria-pressed', on);
-    b.setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
-    return;
-  }
   if (Date.now() - lastReact < 900) return;
   lastReact = Date.now();
   send('react', { e: b.dataset.e });
 });
+$('sndBtn').onclick = () => {
+  const on = trucoView.sound.toggle();
+  $('sndBtn').textContent = on ? '🔊' : '🔈';
+  $('sndBtn').setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
+};
+$('camBtn').onclick = () => { const m = toggleCam(); $('camBtn').setAttribute('aria-pressed', m === '3d'); if (view && gameUI) gameUI.update(view); };
 $('banner').addEventListener('click', e => {
   if (e.target.id === 'backBtn') send('back');
   else if ($('banner').classList.contains('info')) { store.set('mv_hide_host_tip', 1); $('banner').hidden = true; }
@@ -236,6 +238,11 @@ const OPTS = {
     ['blindUp', 'Blinds dobram', [[0, 'Nunca'], [10, 'A cada 10 mãos'], [6, 'A cada 6 mãos']]],
   ],
   truco: [],
+  palpite: [
+    ['lives', 'Vidas', [[3, '3'], [5, '5'], [7, '7']]],
+    ['maxCards', 'Máximo de cartas', [[3, '3'], [5, '5'], [7, '7']]],
+  ],
+  maumau: [['target', 'Vence quem ganhar', [[1, '1 rodada'], [3, '3 rodadas'], [5, '5 rodadas']]]],
 };
 const TIMER = ['timer', 'Tempo por jogada', [[20, '20s'], [45, '45s'], [90, '90s'], [0, 'Sem limite']]];
 
@@ -263,7 +270,7 @@ function renderLobby(v) {
     const tags = [s.me ? '<span class="tag me">Você</span>' : '', s.host ? '<span class="tag host">Anfitrião</span>' : '',
       s.bot ? '<span class="tag">Bot</span>' : '', s.away && !s.bot ? '<span class="tag away">ausente</span>' : '', teamTag].join('');
     const x = host && !s.me ? `<button class="x" data-rm="${i}" aria-label="${s.bot ? 'Remover bot' : 'Tirar da sala'} ${esc(s.name)}" title="${s.bot ? 'Remover bot' : 'Tirar da sala'}">×</button>` : '';
-    return `<li class="seat${s.me ? ' mine' : ''}"><span class="av${s.bot ? ' bot' : ''}">${esc(initials(s.name))}</span>
+    return `<li class="seat${s.me ? ' mine' : ''}"><span class="av toonav">${v.game === 'truco' && s.bot ? `<b>${esc(initials(s.name))}</b>` : toon(lookOf(s))}</span>
       <span class="who"><b>${esc(s.name)}</b><span class="tags">${tags}</span></span>${x}</li>`;
   }).join('');
   const w = v.spectators;
@@ -275,6 +282,8 @@ function renderLobby(v) {
   $('rulesWho').textContent = host ? 'você escolhe' : 'o anfitrião escolhe';
   const intro = truco
     ? `<p class="hint" style="margin:0 0 14px">Dois contra dois, parceiros frente a frente (lugares 1 e 3 contra 2 e 4). Até 15 pontos, manilhas fixas (Zap 4♣ › 7♥ › A♠ › 7♦), mão de 14 e mão de ferro. Tem sinal pro parceiro e muita zoeira.</p>`
+    : v.game === 'palpite' ? `<p class="hint" style="margin:0 0 14px">Cada rodada todo mundo diz quantas vazas faz. Errou por 2? Perde 2 vidas. A soma dos palpites nunca pode fechar, alguém sempre se ferra. Na rodada de 1 carta, a sua fica na testa: você vê a de todo mundo, menos a sua.</p>`
+    : v.game === 'maumau' ? `<p class="hint" style="margin:0 0 14px">Descarte por naipe ou valor. 8 é curinga, 2 faz o próximo comprar 2 (acumula), Dama pula e Ás inverte. Ficou com 1 carta? Grite MAU-MAU! — se esquecer e alguém pegar, compra 2.</p>`
     : `<p class="hint" style="margin:0 0 14px">De 2 a 6 na mesa. Quem fica sem fichas sai; ganha quem limpar a mesa.</p>`;
   $('rules').innerHTML = intro + opts.map(([k, label, list]) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}">
     ${list.map(([val, txt]) => `<button data-set="${k}" data-val="${val}" aria-pressed="${+v.settings[k] === val}" ${host ? '' : 'disabled'}>${txt}</button>`).join('')}
@@ -332,11 +341,20 @@ document.querySelectorAll('[data-leave]').forEach(b => {
 });
 
 // ---------- menu ----------
+function renderAvatars() {
+  $('avatars').innerHTML = LOOKS.map(l => `<button role="radio" aria-checked="${l.id === avatar}" data-av="${l.id}" title="${l.name}" aria-label="${l.name}">${toon(l.look, l.id === avatar ? 'laugh' : 'none')}</button>`).join('');
+}
+$('avatars').addEventListener('click', e => {
+  const b = e.target.closest('[data-av]');
+  if (!b) return;
+  avatar = b.dataset.av; store.set('mv_av', avatar); renderAvatars();
+});
 function renderMenu() {
+  renderAvatars();
   document.querySelectorAll('.game-tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.game === selected));
   const out = [];
   const off = store.get('mv_offline');
-  if (off?.room && off.room.status === 'playing') out.push(`<button class="btn line" data-resume="offline">Continuar ${off.room.game === 'truco' ? 'o truco' : 'o poker'} contra os bots</button>`);
+  if (off?.room && off.room.status === 'playing') out.push(`<button class="btn line" data-resume="offline">Continuar ${TITLES[off.room.game] || 'a partida'} contra os bots</button>`);
   const h = store.get('mv_host');
   if (h?.room && Date.now() - h.t < 12 * 3600e3) out.push(`<button class="btn line" data-resume="host">Reabrir sua sala ${esc(h.code)}</button>`);
   const g = store.get('mv_last_guest');
@@ -365,6 +383,7 @@ $('resume').addEventListener('click', e => {
 // ---------- início ----------
 if (new URLSearchParams(location.search).has('debug')) window.__mv = () => session; // só para testes
 function boot() {
+  applyCam();
   $('nick').value = store.get('mv_nick') || '';
   renderMenu();
   const code = normCode(new URLSearchParams(location.search).get('sala'));
