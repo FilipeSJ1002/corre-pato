@@ -121,6 +121,14 @@ const L = {
   skip: { _: ['Pula! Vai esperar!', 'Hoje não, querido!'] },
   reverse: { _: ['Volta tudo!', 'Inverte!', 'Dá ré!'] },
   wild: { _: ['Curinga! Agora é do meu jeito.', 'Muda tudo!'] },
+  doubt: {
+    _: ['DUVIDO!', 'Duvido! Mostra aí!', 'Isso aí é mentira!', 'Vira essas cartas!'],
+    neide: ['Ai, meu filho, duvido!', 'A vó não cai nessa!'], ze: ['DUVIDO! Conheço um blefe de longe.'], pave: ['Duvido e dou o pavê!'],
+    lima: ['Estatisticamente, duvido.'], ruth: ['Duvido! E vou contar pro grupo!'], bia: ['Sus! Duvido!'], juju: ['Impedimento! Duvido!'],
+  },
+  liar: { _: ['MENTIROSO!', 'Pegou! Leva tudo!', 'Eu sabia!', 'Ahá! Mentira!'] },
+  honest: { _: ['Era verdade, ó!', 'Duvidou e se deu mal!', 'Confia em mim da próxima vez!', 'Toma a pilha toda!'] },
+  pile: { _: ['Ai, a pilha toda…', 'Lá vem carta…', 'Não acredito!', 'Vou precisar de uma mão maior.'], neide: ['Ai, minha artrite com essa mão toda!'], ze: ['Faz parte do plano…'] },
 };
 
 export function say(ch, kind, tgtName) {

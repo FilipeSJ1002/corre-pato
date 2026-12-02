@@ -1,0 +1,39 @@
+/* Duvido: veludo roxo, pilha de cartas viradas, valor da vez e botão DUVIDO! (escopado em .tb.duvido) */
+.tb.duvido .table{--cloth:radial-gradient(ellipse at 50% 40%,#7b2cbf 0,#5a189a 45%,#3c096c 80%);--edge:#240046}
+.tb.duvido .tb-top{background:radial-gradient(ellipse at 40% 30%,#ffffff33,transparent 45%)}
+.tb.duvido .tb-mid{gap:8px}
+.dv-mid{display:flex;align-items:center;gap:22px}
+.dv-pile{position:relative;width:calc(var(--cw,64px) + 40px);height:calc(var(--cw,64px) * 1.4 + 16px);display:grid;place-items:center}
+.dv-pile .card{position:absolute;left:calc(var(--j) * 5px);top:calc(var(--j) * -2px);transform:rotate(calc((var(--j) - 2) * 7deg))}
+.dv-pile.grew .card:last-of-type{animation:toss .45s cubic-bezier(.2,.8,.3,1.2) both}
+.dv-empty{font:700 13px Outfit,sans-serif;color:#e0c3fc;opacity:.8;text-align:center}
+.dv-count{position:absolute;left:calc(var(--cw,64px) + 4px);top:calc(var(--cw,64px) * 1.4 - 18px);z-index:3;background:#ffd60a;color:#1d1d1b;border:3px solid var(--toon-ink);border-radius:999px;min-width:34px;text-align:center;padding:1px 7px;font:800 15px Outfit,sans-serif;box-shadow:0 3px 0 var(--toon-ink)}
+.dv-reveal{display:flex;gap:6px}
+.dv-reveal span{animation:dvFlip .5s calc(var(--j) * .12s) both}
+@keyframes dvFlip{from{transform:rotateY(90deg) scale(.8)}to{transform:none}}
+.dv-reveal.lie .card{box-shadow:0 4px 0 var(--toon-ink),0 0 0 4px #e63946}
+.dv-reveal.truth .card{box-shadow:0 4px 0 var(--toon-ink),0 0 0 4px #38b000}
+.dv-need{display:flex;flex-direction:column;align-items:center;justify-content:center;width:86px;height:112px;border-radius:16px;background:#fffdf5;border:4px solid var(--toon-ink);box-shadow:0 5px 0 var(--toon-ink);transform:rotate(3deg)}
+.dv-need b{font:400 46px/1 Limelight,serif;color:#5a189a}
+.dv-need small{font:800 11px Outfit,sans-serif;color:#7a5a2a;text-transform:uppercase;letter-spacing:.05em}
+.dv-track{display:flex;gap:4px;justify-content:center;margin-top:2px}
+.dv-track i{font:800 12px Outfit,sans-serif;font-style:normal;color:#e0c3fc;width:24px;height:22px;display:grid;place-items:center;border-radius:6px;background:#0003}
+.dv-track i.on{background:#ffd60a;color:#1d1d1b;transform:scale(1.15)}
+.tb .dv-claim{background:#ffd60a;color:#1d1d1b;right:auto;left:50%;top:auto;bottom:-30px;transform:translateX(-50%);white-space:nowrap;animation:dvPop .3s}
+@keyframes dvPop{from{transform:translateX(-50%) scale(.3)}to{transform:translateX(-50%) scale(1)}}
+.tb .dv-hand .card.sel{transform:translateY(-22px) rotate(-2deg);box-shadow:0 4px 0 var(--toon-ink),0 0 0 4px #ffd60a}
+.tb .dv-hand .card.ok{box-shadow:0 4px 0 var(--toon-ink),0 0 0 3px #38b000}
+.tb .dv-hand .card.ok.sel{box-shadow:0 4px 0 var(--toon-ink),0 0 0 4px #ffd60a}
+.tb.duvido .tb-hand.fan .card:disabled{filter:none;transform:none}
+.dv-doubt{position:relative;overflow:hidden;background:#e63946;color:#fff;border:4px solid var(--toon-ink);font:400 30px/1 Limelight,serif;letter-spacing:.05em;padding:14px 34px;box-shadow:0 6px 0 var(--toon-ink);animation:dvPulse .5s infinite alternate}
+.dv-doubt i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#ffd60a;animation:dvDrain linear forwards}
+@keyframes dvDrain{to{width:0}}
+@keyframes dvPulse{to{transform:scale(1.06) rotate(-1deg)}}
+.dv-wait{font-weight:700;color:var(--ink)}
+@media (max-width:600px){
+  .dv-mid{gap:12px}
+  .dv-need{width:64px;height:84px}
+  .dv-need b{font-size:34px}
+  .dv-track i{width:20px;font-size:11px}
+  .dv-doubt{font-size:24px;padding:12px 26px}
+}

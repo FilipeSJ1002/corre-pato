@@ -9,6 +9,7 @@ Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de 
 | **Truco Mineiro** | 2 contra 2 até 15, manilhas fixas, sinais pro parceiro, zoeira com voz |
 | **Fodinha** | palpite de vazas; errou por X, perde X vidas; na rodada de 1 carta ela fica na testa |
 | **Mau-Mau** | descarte por naipe/valor; 8 curinga, 2 compra 2, Dama pula, Ás inverte; grite MAU-MAU com 1 carta |
+| **Duvido** | blefe: jogue cartas viradas dizendo o valor da vez (ou minta); quem duvida errado leva a pilha · 3 a 8 |
 | **Patópolis** | jogo de imóveis original: compre, cobre aluguel, construa casinhas, fuja da Lagoa e das Fofocas · 2 a 6 |
 | **Mistério do Pão de Queijo** | dedução: quem comeu, com o quê e onde? palpites secretos, bloquinho e acusação · 3 a 6 |
 | **Ludo** | dado, peões, comer e casa segura · 2 ou 4 |
@@ -62,6 +63,7 @@ public/
   js/truco-view.js      tela do truco (caras, sons, voz, efeitos)
   js/palpite-view.js    tela da Fodinha
   js/maumau-view.js     tela do Mau-Mau
+  js/duvido-view.js     tela do Duvido (pilha, valor da vez e botão DUVIDO!)
   js/magnata-view.js    tela do Patópolis
   js/misterio-view.js   tela do Mistério
   js/ludo-view.js       tela do Ludo
@@ -80,6 +82,7 @@ public/
   lib/truco.js          regras + bots + falas do truco
   lib/palpite.js        regras + bots da Fodinha
   lib/maumau.js         regras + bots do Mau-Mau
+  lib/duvido.js         regras + bots blefadores do Duvido
   lib/magnata.js        regras + bots do Patópolis
   lib/misterio.js       regras + bots do Mistério
   lib/ludo.js           regras + bots do Ludo

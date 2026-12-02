@@ -248,3 +248,5 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tile-stop .lt{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#fffdf5;color:#d62839;font:400 32px/1 Limelight,serif;transform:rotate(-6deg);box-shadow:0 4px 0 #0006;animation:stTile 2.6s ease-in-out infinite}
 .tile-stop .hand{font-size:34px;animation:tokbob 1.8s ease-in-out infinite}
 @keyframes stTile{0%,70%,100%{transform:rotate(-6deg)}80%{transform:rotate(6deg) scale(1.1)}90%{transform:rotate(-10deg)}}
+.tile-duvido{background:radial-gradient(90% 70% at 0% 0%,#7b2cbf,#3c096c 70%)}
+.tile-duvido .mini i{font-size:18px}

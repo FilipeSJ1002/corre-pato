@@ -523,6 +523,63 @@ check('stop: regras de pontos, STOP e votação', () => {
   assert.equal(room.g.pts[1][0], 5);
 });
 
+const duvidoStep = (room, v, send) => {
+  const g = v.g, R = room.g, me = v.me.seat;
+  const total = R.hands.reduce((n, h) => n + h.length, 0) + R.pile.length;
+  assert.equal(total, 4 * R.ranks.length * R.decks, 'carta sumiu ou duplicou no duvido');
+  g.hands.forEach((h, i) => { if (i !== me) assert.ok(h.every(c => c === null), 'mão alheia vazou (duvido)'); });
+  if (R.phase !== 'reveal') assert.equal(g.reveal, null, 'cartas jogadas vazaram antes do duvido');
+  if (g.can.play) {
+    const h = R.hands[me], r = g.need;
+    const real = h.map((c, k) => (c[0] === r ? k : -1)).filter(k => k >= 0).slice(0, 4);
+    send({ t: 'play', ks: real.length && Math.random() < 0.8 ? real : [Math.random() * h.length | 0] });
+  } else if (g.can.doubt && Math.random() < 0.04) send({ t: 'doubt' });
+};
+const duvidoStats = { turns: [], capped: 0, lies: 0, truths: 0 };
+check('duvido: 40 partidas (1 humano + 3 bots) terminam com alguém sem cartas', () => {
+  for (let k = 0; k < 40; k++) {
+    const r = simGeneric('duvido', { onStep: (room, v, send) => {
+      const R = room.g;
+      if (R.phase === 'reveal' && !R._seen) { R._seen = 1; if (R.reveal.lie) duvidoStats.lies++; else duvidoStats.truths++; }
+      if (R.phase !== 'reveal') R._seen = 0;
+      duvidoStep(room, v, send);
+    }, maxSteps: 200000 });
+    assert.equal(r.status, 'ended');
+    duvidoStats.turns.push(r.g.turns);
+    if (r.g.turns >= 500) duvidoStats.capped++;
+    else assert.equal(r.g.hands[r.g.winner].length, 0, 'vencedor ainda tem carta');
+  }
+  const avg = duvidoStats.turns.reduce((a, b) => a + b, 0) / duvidoStats.turns.length;
+  console.log(`     média ${avg.toFixed(0)} jogadas · ${duvidoStats.capped} no limite · duvidou e era mentira ${duvidoStats.lies}, verdade ${duvidoStats.truths}`);
+  assert.ok(duvidoStats.capped <= 2, 'partidas não acabam');
+  assert.ok(duvidoStats.lies > 0 && duvidoStats.truths > 0);
+});
+check('duvido: 15 partidas online de 8 (dois baralhos completos) com timer', () => {
+  for (let k = 0; k < 15; k++) { const r = simGeneric('duvido', { humans: 3, bots: 5, offline: false, timer: 20, settings: { size: 8, deck: 'completo' }, onStep: duvidoStep, maxSteps: 400000 }); assert.equal(r.status, 'ended'); assert.equal(r.g.decks, 2); }
+});
+check('duvido: mentira leva a pilha, verdade castiga quem duvidou', () => {
+  let now = 1;
+  const { room, pid, token } = createRoom({ code: 'DVDV', game: 'duvido', name: 'Eu', offline: true, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'addBot', pid, token, seat: 2 }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g;
+  g.turn = 0; g.need = 0; g.phase = 'play'; g.autoTurn = false; g.ranks = 'A23456789TJQK';
+  g.hands[0] = ['As', '5c', '9d']; g.hands[1] = ['2s', '3s']; g.hands[2] = ['Kd'];
+  handle(room, { op: 'act', pid, token, a: { t: 'play', ks: [0, 1] } }, now); // Ás + 5 dizendo "2 Ases"
+  assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'doubt' } }, now), /si mesmo/);
+  handle(room, { op: 'act', pid: b.pid, token: b.token, a: { t: 'doubt' } }, now);
+  assert.equal(g.reveal.lie, true); assert.equal(g.reveal.taker, 0);
+  now += 5000; tick(room, now);
+  assert.deepEqual(g.hands[0].length, 3); assert.equal(g.pile.length, 0);
+  // agora a Bia joga 1 "Dois" de verdade e eu duvido
+  g.turn = 1; g.need = 1; g.phase = 'play'; g.autoTurn = false;
+  handle(room, { op: 'act', pid: b.pid, token: b.token, a: { t: 'play', ks: [0] } }, now);
+  handle(room, { op: 'act', pid, token, a: { t: 'doubt' } }, now);
+  assert.equal(g.reveal.lie, false); assert.equal(g.reveal.taker, 0);
+  assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'play', ks: [0, 0] } }, now));
+});
+
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }
 
 console.log('\ntudo certo');
