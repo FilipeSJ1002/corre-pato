@@ -1,6 +1,7 @@
 // Tela do Truco Mineiro. Desenha o estado que chega do anfitrião e toca os efeitos (falas,
 // tapa na mesa, pato, sons, voz) na hora marcada. Caras, sons e voz vêm do protótipo.
 import { esc, clock, toast } from './ui.js';
+import { createThrows } from './fun.js';
 
 const SUIT = { c: '♣︎', h: '♥︎', s: '♠︎', d: '♦︎' };
 const ORDER = '4567QJKA23';
@@ -412,7 +413,16 @@ export function mount(root, ctx) {
 
   // ---- eventos ----
   const act = a => ctx.act(a);
-  q('trSeats').addEventListener('click', e => { const b = e.target.closest('button.card'); if (b && !b.disabled) { b.disabled = true; act({ t: 'play', k: +b.dataset.k }); } });
+  const throws = createThrows({
+    anchor: s => q('f' + s), send: ctx.send, stage: root,
+    onHit: (s, nice, line) => { setExpr(s, nice ? 'laugh' : 'shout', 1600); if (line) later(() => bubble(s, line, nice ? '' : 'mock', nice ? 'normal' : 'sad'), 250); },
+  });
+  throws.setMe(() => me);
+  q('trSeats').addEventListener('click', e => {
+    const f = e.target.closest('.face');
+    if (f) { const s = +f.id.slice(1); if (s !== me) throws.menu(s, f); return; }
+    const b = e.target.closest('button.card'); if (b && !b.disabled) { b.disabled = true; act({ t: 'play', k: +b.dataset.k }); }
+  });
   q('truco').onclick = () => { q('truco').disabled = true; act({ t: 'truco' }); };
   q('trAcc').onclick = () => { q('trAsk').hidden = true; act({ t: 'acc' }); };
   q('trRun').onclick = () => { q('trAsk').hidden = true; act({ t: 'run' }); };
@@ -446,10 +456,11 @@ export function mount(root, ctx) {
       myTeam = me >= 0 ? team(me) : 0;
       render();
       runFx();
+      throws.update(view);
       return { myTurn: !!(G.can.play || G.can.answer) };
     },
     destroy() {
-      clearInterval(ticker); clearTimeout(voiceCheck);
+      clearInterval(ticker); clearTimeout(voiceCheck); throws.destroy();
       timers.forEach(clearTimeout); timers.clear();
       document.removeEventListener('keydown', onKey);
       removeEventListener('resize', onResize);

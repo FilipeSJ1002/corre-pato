@@ -53,7 +53,7 @@ export function createTable(root, { theme, ctx }) {
   const timers = new Set();
   const later = (f, ms) => { const t = setTimeout(() => { timers.delete(t); f(); }, Math.max(0, ms)); timers.add(t); };
 
-  const seatEl = s => q('tbSeats').querySelector(`[data-seat="${s}"]`);
+  const seatEl = s => q('tbSeats')?.querySelector(`[data-seat="${s}"]`);
   const faceEl = s => seatEl(s)?.querySelector('.toon');
   const faceSvg = (s, info) => toon(lookOf(info), expr[s] || 'none');
   function setExpr(s, e, ms = 1500) {

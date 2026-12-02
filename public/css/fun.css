@@ -106,8 +106,8 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tb .tb-play.win .card{box-shadow:0 0 0 4px #ffd60a,0 0 24px #ffd60a;animation:jump .4s ease 2 alternate}
 .tb .tb-play.cancel .card{filter:grayscale(1) brightness(.8)}
 .tb .tb-play.cancel::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:48px;color:#e63946;-webkit-text-stroke:2px #fff;font-weight:800}
-.tb .tb-stamp{position:absolute;left:50%;top:44%;z-index:20;font:400 clamp(40px,9vw,96px)/1 Limelight,serif;color:#ffd60a;-webkit-text-stroke:4px var(--toon-ink);paint-order:stroke;text-shadow:0 8px 0 var(--toon-ink);white-space:nowrap;pointer-events:none;animation:stampin 1.35s cubic-bezier(.2,1.4,.4,1) both}
-.tb .tb-stamp.small{font-size:clamp(28px,5.5vw,56px);top:30%}
+.tb-stamp{position:absolute;left:50%;top:44%;z-index:20;font:400 clamp(40px,9vw,96px)/1 Limelight,serif;color:#ffd60a;-webkit-text-stroke:4px var(--toon-ink);paint-order:stroke;text-shadow:0 8px 0 var(--toon-ink);white-space:nowrap;pointer-events:none;animation:stampin 1.35s cubic-bezier(.2,1.4,.4,1) both}
+.tb-stamp.small{font-size:clamp(28px,5.5vw,56px);top:30%}
 @keyframes stampin{0%{transform:translate(-50%,-50%) scale(3) rotate(-14deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1) rotate(-6deg);opacity:1}78%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.25) rotate(-6deg);opacity:0}}
 .tb .tb-over{position:absolute;inset:0;display:grid;place-items:center;z-index:30;background:#0007;border-radius:30px}
 .tb .tb-over>div{background:#fffdf5;color:var(--ink2);border:4px solid var(--toon-ink);border-radius:22px;padding:22px 26px;text-align:center;box-shadow:0 8px 0 var(--toon-ink);max-width:min(92%,420px)}

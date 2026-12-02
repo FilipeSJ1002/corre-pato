@@ -214,3 +214,5 @@ body[data-game="truco"] .bar-title{font-family:Rye,serif;color:#f2b705}
  .tr .bub.loud{font-size:17px}
  .tr .q1{left:70%}.tr .q3{left:30%}
 }
+.tr .face{cursor:pointer}
+.tr .s0 .face{cursor:default}

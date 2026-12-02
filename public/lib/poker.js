@@ -1,6 +1,15 @@
 // Texas Hold'em — motor puro (sem DOM). Roda no servidor e no navegador (modo offline).
 // Portado do protótipo "Mesa Verde Poker": avaliação de mãos, side pots e bots.
 import { shuffle, isAuto, isBot, seatName, botDelay, strike, humanTimer, humanDueAt, fail } from './util.js';
+import { say as castSay } from './cast.js';
+
+// Efeitos para as telas (falas dos bots, carimbos, sons), com horário marcado.
+function fx(room, ev, delay = 0) { const g = room.g; g.fx.push({ id: ++g.fxId, at: (g.now || Date.now()) + delay, ...ev }); if (g.fx.length > 30) g.fx.splice(0, g.fx.length - 30); }
+function talk(room, i, kind, mood = 'normal', delay = 0, chance = 1) {
+  const s = room.seats[i];
+  if (!s || !s.bot || Math.random() > chance) return;
+  fx(room, { k: 'say', s: i, t: castSay(s.ch, kind), mood }, delay);
+}
 
 export const info = { id: 'poker', title: "Texas Hold'em", minPlayers: 2 };
 export const defaults = { chips: 1000, bb: 20, blindUp: 0 };
@@ -64,7 +73,7 @@ export function start(room, now) {
     handNo: 0, dealer: -1, stage: 0, phase: 'idle', deck: [], board: [], cur: -1, curBet: 0,
     bb: st.bb, sb: st.bb / 2, minRaise: st.bb, reveal: false,
     P: room.seats.map(s => (s ? mkSeat(st.chips) : null)),
-    log: [], msg: '', nextAt: 0, deadline: 0, turnAt: 0, bust: [], ready: [], ranking: null,
+    log: [], msg: '', nextAt: 0, deadline: 0, turnAt: 0, bust: [], ready: [], ranking: null, fx: [], fxId: 0, now,
   };
   startHand(room, now);
 }
@@ -77,7 +86,8 @@ export function onSit(room, seat) {
 
 function startHand(room, now) {
   const g = room.g, P = g.P;
-  P.forEach((p, i) => { if (p && !p.out && p.chips <= 0) { p.out = true; g.bust.push(i); } });
+  g.now = now;
+  P.forEach((p, i) => { if (p && !p.out && p.chips <= 0) { p.out = true; g.bust.push(i); talk(room, i, 'bust', 'sad', 300); } });
   const alive = P.map((p, i) => (p && !p.out ? i : -1)).filter(i => i >= 0);
   if (alive.length <= 1 || !alive.some(i => !isBot(room, i))) return gameOver(room);
   if (room.settings.blindUp && g.handNo > 0 && g.handNo % room.settings.blindUp === 0) {
@@ -158,6 +168,8 @@ function doAct(room, i, type, to, now) {
       g.curBet = p.bet; g.P.forEach(q => { if (q && q !== p) q.acted = false; });
     }
     p.last = p.allIn ? 'All-in' : before ? `Aumentou ${fmt(p.bet)}` : `Apostou ${fmt(p.bet)}`;
+    if (p.allIn) { fx(room, { k: 'stamp', t: 'ALL-IN!' }); fx(room, { k: 'sfx', s: 'ooh' }); talk(room, i, 'allin', 'shout', 0, 0.85); }
+    else talk(room, i, 'bluff', 'brag', 0, 0.22);
     say(room, i, p.allIn ? `vai all-in (${fmt(p.bet)})` : before ? `aumenta para ${fmt(p.bet)}` : `aposta ${fmt(p.bet)}`);
   }
   p.acted = true;
@@ -168,6 +180,7 @@ function doAct(room, i, type, to, now) {
 function winAll(room, i, now) {
   const g = room.g, p = g.P[i], a = potSize(g);
   p.chips += a; p.win = true; p.res = `+${fmt(a)}`;
+  g.now = now; fx(room, { k: 'sfx', s: 'coins' }); talk(room, i, 'win', 'brag', 300, 0.45);
   g.msg = `${seatName(room, i)} leva o pote de ${fmt(a)}`; log(g, g.msg);
   endHand(room, now, 4000);
 }
@@ -189,7 +202,10 @@ function showdown(room, now) {
     prev = L;
   });
   const msgs = [];
-  won.forEach((a, q) => { if (!a) return; q.win = true; msgs.push(`${seatName(room, P.indexOf(q))} ganha ${fmt(a)} com ${q.res}`); });
+  g.now = now;
+  fx(room, { k: 'sfx', s: 'coins' });
+  won.forEach((a, q) => { if (!a) return; q.win = true; msgs.push(`${seatName(room, P.indexOf(q))} ganha ${fmt(a)} com ${q.res}`); talk(room, P.indexOf(q), 'win', 'brag', 500, 0.6); });
+  live.forEach(q => { if (!q.win && q.allIn) talk(room, P.indexOf(q), 'lose', 'sad', 1400, 0.7); });
   g.msg = msgs.join(' · '); msgs.forEach(m => log(g, m));
   endHand(room, now, 7000);
 }
@@ -208,6 +224,7 @@ function humansPending(room, now) {
 export function act(room, seat, a, now) {
   const g = room.g;
   if (!g || seat < 0) fail('Você não está jogando');
+  g.now = now;
   if (a.t === 'ready') {
     if (g.phase !== 'handover') return false;
     if (!g.ready.includes(seat)) g.ready.push(seat);
@@ -224,6 +241,7 @@ export function act(room, seat, a, now) {
 export function tick(room, now) {
   const g = room.g;
   if (!g) return false;
+  g.now = now;
   if (g.phase === 'bet') {
     const auto = isAuto(room, g.cur, now);
     if (now >= g.nextAt && g.nextAt) {
@@ -307,6 +325,6 @@ export function view(room, me, now) {
   return {
     handNo: g.handNo, stage: g.stage, phase: g.phase, dealer: g.dealer, cur: g.cur, curBet: g.curBet,
     pot: potSize(g), board: g.board, sb: g.sb, bb: g.bb, seats, ctl, deadline: g.deadline,
-    msg: g.msg, log: g.log, ready: g.ready, nextAt: g.nextAt, ranking: g.ranking, reveal: g.reveal,
+    msg: g.msg, log: g.log, ready: g.ready, nextAt: g.nextAt, ranking: g.ranking, reveal: g.reveal, fx: g.fx || [],
   };
 }
