@@ -2,6 +2,7 @@
 // checando conservação de fichas e que tudo termina sem erro.
 import { createRoom, handle, tick, nextAt, viewFor } from '../public/lib/rooms.js';
 import { best } from '../public/lib/poker.js';
+import { trickResult } from '../public/lib/palpite.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -154,6 +155,93 @@ check('truco: precisa da mesa cheia', () => {
   assert.throws(() => handle(room, { op: 'start', pid, token }), /complete com bots/);
   handle(room, { op: 'fillBots', pid, token });
   assert.deepEqual(room.seats.slice(1).map(s => s.name), ['Zé do Bar', 'Tonhão', 'Dona Cida']);
+});
+
+function simGeneric(game, { humans = 1, bots = 3, offline = true, timer = 0, settings = {}, onStep, maxSteps = 60000 }) {
+  let now = 9_000_000;
+  const { room, pid, token } = createRoom({ code: 'GEN', game, name: 'Ana', offline, now });
+  const people = [{ pid, token }];
+  for (let h = 1; h < humans; h++) { const r = handle(room, { op: 'join', name: 'P' + h }, now); people.push({ pid: r.res.pid, token: r.res.token }); }
+  handle(room, { op: 'settings', pid, token, settings: { ...settings, timer } }, now);
+  for (let b = 0; b < bots; b++) handle(room, { op: 'addBot', pid, token, seat: room.seats.indexOf(null) }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  let steps = 0;
+  while (room.status === 'playing' && steps++ < maxSteps) {
+    for (const pp of people) {
+      if (!room.players[pp.pid]) continue;
+      const v = viewFor(room, pp.pid, now);
+      const send = a => { try { handle(room, { op: 'act', pid: pp.pid, token: pp.token, a }, now); } catch (e) { if (!/vez|inválid|Não|Espera|Compre|pegar|gritar|Escolha|combina|Jogue/.test(e.message)) throw e; } };
+      onStep(room, v, send);
+      if (!offline) handle(room, { op: 'sync', pid: pp.pid, token: pp.token, touch: true }, now);
+    }
+    const t = nextAt(room);
+    now = t ? Math.max(now + 50, Math.min(t, now + 2000)) : now + 300;
+    tick(room, now);
+  }
+  return room;
+}
+const palpiteStep = (room, v, send) => {
+  const g = v.g, me = v.me.seat, R = room.g;
+  assert.ok(R.lives.every(l => l >= 0), 'vida negativa');
+  g.hands.forEach((h, i) => {
+    if (g.n === 1) { if (i === me) assert.ok(h.every(c => c === null), 'viu a própria carta na testa'); }
+    else if (i !== me) assert.ok(h.every(c => c === null), 'vazou carta (fodinha)');
+  });
+  if (R.phase === 'play' && R.trick.length === 0 && R.done === 0) {
+    const al = R.lives.map((l, i) => (l > 0 ? i : -1)).filter(i => i >= 0);
+    assert.notEqual(al.reduce((s, i) => s + R.bets[i], 0), R.n, 'soma dos palpites fechou');
+  }
+  if (g.can.bet) {
+    const opts = [...Array(g.n + 1).keys()].filter(x => x !== g.can.bet.forbidden);
+    send({ t: 'bet', v: opts[Math.random() * opts.length | 0] });
+  } else if (g.can.play && Math.random() < 0.7) send({ t: 'play', k: Math.random() * g.hands[me].length | 0 });
+  else if (g.phase === 'score' && Math.random() < 0.3) send({ t: 'ready' });
+};
+const maumauStep = (room, v, send) => {
+  const g = v.g, me = v.me.seat, R = room.g;
+  const total = R.hands.reduce((s, h) => s + h.length, 0) + R.draw.length + R.pile.length;
+  assert.equal(total, 52, 'cartas do mau-mau não conservadas');
+  g.hands.forEach((h, i) => { if (i !== me) assert.ok(h.every(c => c === null), 'vazou carta (mau-mau)'); });
+  if (g.can.mau && Math.random() < 0.6) send({ t: 'mau' });
+  if (g.can.catch != null && Math.random() < 0.05) send({ t: 'catch' });
+  if (g.can.play.length && Math.random() < 0.7) {
+    const k = g.can.play[Math.random() * g.can.play.length | 0];
+    send({ t: 'play', k, suit: 'shdc'[Math.random() * 4 | 0] });
+  } else if (g.can.pass && Math.random() < 0.5) send({ t: 'pass' });
+  else if (g.can.draw && !g.can.play.length && Math.random() < 0.7) send({ t: 'draw' });
+  else if (g.phase === 'round' && Math.random() < 0.3) send({ t: 'ready' });
+};
+check('fodinha: 60 partidas offline (1 humano + 3 bots)', () => {
+  for (let k = 0; k < 60; k++) { const r = simGeneric('palpite', { onStep: palpiteStep }); assert.equal(r.status, 'ended'); }
+});
+check('fodinha: 25 partidas online 3 humanos + 3 bots, 7 vidas, até 7 cartas', () => {
+  for (let k = 0; k < 25; k++) { const r = simGeneric('palpite', { humans: 3, bots: 3, offline: false, timer: 20, settings: { lives: 7, maxCards: 7 }, onStep: palpiteStep }); assert.equal(r.status, 'ended'); }
+});
+check('fodinha: embuchar (cartas iguais se anulam)', () => {
+  const r = trickResult([{ seat: 0, card: '3s' }, { seat: 1, card: '3h' }, { seat: 2, card: 'Kd' }], '7c');
+  assert.equal(r.win, 2); assert.deepEqual(r.cancelled, [0, 1]);
+  const m = trickResult([{ seat: 0, card: '5s' }, { seat: 1, card: '5h' }], '7c');
+  assert.equal(m.win, null);
+  const z = trickResult([{ seat: 0, card: 'Qc' }, { seat: 1, card: 'Qd' }], '7c'); // Q é manilha com vira 7
+  assert.equal(z.win, 0);
+});
+check('mau-mau: 60 partidas offline (1 humano + 3 bots)', () => {
+  for (let k = 0; k < 60; k++) { const r = simGeneric('maumau', { onStep: maumauStep }); assert.equal(r.status, 'ended'); }
+});
+check('mau-mau: 25 partidas online 4 humanos + 2 bots, até 5', () => {
+  for (let k = 0; k < 25; k++) { const r = simGeneric('maumau', { humans: 4, bots: 2, offline: false, timer: 20, settings: { target: 5 }, onStep: maumauStep }); assert.equal(r.status, 'ended'); }
+});
+check('arremesso: bot leva tomate e às vezes revida', () => {
+  let back = 0;
+  for (let k = 0; k < 40; k++) {
+    const { room, pid, token } = createRoom({ code: 'T', game: 'maumau', name: 'Ana' });
+    handle(room, { op: 'fillBots', pid, token });
+    handle(room, { op: 'throw', pid, token, to: 1, item: 'tomate' });
+    const th = room.feed.filter(f => f.kind === 'throw');
+    assert.ok(th[0].line, 'bot sem fala ao levar tomate');
+    if (th.length > 1) { back++; assert.equal(th[1].to, 0); }
+  }
+  assert.ok(back > 5 && back < 35, 'revide fora do esperado: ' + back);
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

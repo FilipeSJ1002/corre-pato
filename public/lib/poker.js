@@ -5,7 +5,7 @@ import { shuffle, isAuto, isBot, seatName, botDelay, strike, humanTimer, humanDu
 export const info = { id: 'poker', title: "Texas Hold'em", minPlayers: 2 };
 export const defaults = { chips: 1000, bb: 20, blindUp: 0 };
 export const seatCount = () => 6;
-export const botNames = [['Dona Neide', 0.6], ['Zé Blefe', 1.8], ['Tia Ruth', 1], ['Seu Ademar', 0.9], ['Bia Fichinha', 1.3], ['Doutor Lima', 0.45]];
+export const botNames = [['Dona Neide', 0.6, 'neide'], ['Zé Blefe', 1.8, 'ze'], ['Tia Ruth', 1, 'ruth'], ['Seu Ademar', 0.9, 'ademar'], ['Bia Fichinha', 1.3, 'bia'], ['Doutor Lima', 0.45, 'lima']];
 export function normSettings(s) {
   const chips = [500, 1000, 2000, 5000].includes(+s.chips) ? +s.chips : 1000;
   const bb = [10, 20, 50, 100].includes(+s.bb) ? +s.bb : 20;

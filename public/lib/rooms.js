@@ -3,9 +3,14 @@
 // chama handle()/tick() e manda para cada jogador o resultado de viewFor().
 import * as poker from './poker.js';
 import * as truco from './truco.js';
+import * as palpite from './palpite.js';
+import * as maumau from './maumau.js';
 import { rid, cleanName, isAuto, seatName, fail } from './util.js';
+import { LOOKS, THROWABLES, CAST, say as castSay } from './cast.js';
 
-export const GAMES = { poker, truco };
+const cleanAv = av => (LOOKS.some(l => l.id === av) ? av : LOOKS[0].id);
+
+export const GAMES = { poker, truco, palpite, maumau };
 export const REACTIONS = ['👏', '😂', '😱', '😡', '🤔', '🔥'];
 const MAX_PEOPLE = 16;
 
@@ -13,14 +18,14 @@ const G = room => GAMES[room.game];
 const seatOf = (room, pid) => room.seats.findIndex(s => s && !s.bot && s.pid === pid);
 const humans = room => Object.keys(room.players);
 
-export function createRoom({ code, game, name, offline = false, now = Date.now() }) {
+export function createRoom({ code, game, name, av, offline = false, now = Date.now() }) {
   const Game = GAMES[game];
   if (!Game) fail('Jogo indisponível');
   const pid = rid(6), token = rid(12);
   const settings = { ...Game.defaults, timer: offline ? 0 : 45 };
   const room = {
     code, game, offline, created: now, ver: 1, status: 'lobby', hostId: pid, settings,
-    players: { [pid]: { name: cleanName(name), token, lastSeen: now, strikes: 0, afk: false } },
+    players: { [pid]: { name: cleanName(name), av: cleanAv(av), token, lastSeen: now, strikes: 0, afk: false } },
     seats: Array(Game.seatCount(settings)).fill(null), g: null, feed: [], kicked: [],
   };
   room.seats[0] = { pid };
@@ -41,7 +46,7 @@ function needLobby(room) { if (room.status !== 'lobby') fail('A partida já come
 function botTakeover(room, seat) {
   const s = room.seats[seat];
   const name = seatName(room, seat);
-  room.seats[seat] = { bot: true, name: `${name} 🤖`.slice(0, 20), agg: 1, was: s && s.pid };
+  room.seats[seat] = { bot: true, name: `${name} 🤖`.slice(0, 20), agg: 1, was: s && s.pid, av: s && room.players[s.pid]?.av };
 }
 
 function transferHost(room) {
@@ -66,7 +71,7 @@ export function handle(room, msg, now = Date.now()) {
     if (humans(room).length >= MAX_PEOPLE) fail('A sala está lotada');
     pid = rid(6);
     const token = rid(12);
-    room.players[pid] = { name: cleanName(msg.name), token, lastSeen: now, strikes: 0, afk: false };
+    room.players[pid] = { name: cleanName(msg.name), av: cleanAv(msg.av), token, lastSeen: now, strikes: 0, afk: false };
     if (room.status === 'lobby') {
       const free = room.seats.indexOf(null);
       if (free >= 0) room.seats[free] = { pid };
@@ -89,6 +94,23 @@ export function handle(room, msg, now = Date.now()) {
       const e = REACTIONS.includes(msg.e) ? msg.e : null;
       if (e) { feedPush(room, { kind: 'react', pid, seat, e, t: now }); changed = true; }
       break;
+    }
+    case 'throw': {
+      const to = +msg.to, item = THROWABLES.find(x => x.id === msg.item);
+      if (!item || !room.seats[to]) fail('Não dá pra acertar ninguém aí');
+      if (now - (me.thrownAt || 0) < 1200) break;
+      me.thrownAt = now;
+      const t = room.seats[to];
+      const nice = item.id === 'rosa' || item.id === 'beijo';
+      const ev = { kind: 'throw', from: seat, to, item: item.id, t: now };
+      if (t.bot) ev.line = castSay(CAST[t.ch] ? t.ch : '_', nice ? 'love' : 'hit');
+      feedPush(room, ev);
+      // Bot revida às vezes (com outra coisa), e quem estava assistindo também pode levar.
+      if (t.bot && seat >= 0 && Math.random() < (nice ? 0.5 : 0.45)) {
+        const back = nice ? (Math.random() < 0.5 ? 'rosa' : 'beijo') : ['tomate', 'chinelo', 'ovo', 'paodequeijo'][Math.random() * 4 | 0];
+        feedPush(room, { kind: 'throw', from: to, to: seat, item: back, t: now + 1500 });
+      }
+      changed = true; break;
     }
     case 'settings': {
       needHost(room, pid); needLobby(room);
@@ -121,10 +143,10 @@ export function handle(room, msg, now = Date.now()) {
       if (s.bot) { needLobby(room); room.seats[i] = null; }
       else {
         if (s.pid === pid) fail('Use "Sair" para deixar a sala');
-        const kickedName = room.players[s.pid]?.name;
+        const kickedName = room.players[s.pid]?.name, kickedPid = s.pid;
         room.kicked.push(room.players[s.pid]?.token);
-        delete room.players[s.pid];
         if (room.status === 'lobby') room.seats[i] = null; else botTakeover(room, i);
+        delete room.players[kickedPid];
         feedPush(room, { kind: 'leave', name: kickedName, t: now });
       }
       changed = true; break;
@@ -170,8 +192,8 @@ export function handle(room, msg, now = Date.now()) {
       changed = true; break;
     }
     case 'leave': {
-      delete room.players[pid];
       if (seat >= 0) { if (room.status === 'lobby') room.seats[seat] = null; else botTakeover(room, seat); }
+      delete room.players[pid];
       transferHost(room);
       feedPush(room, { kind: 'leave', name: me.name, t: now });
       changed = true; break;
@@ -191,7 +213,7 @@ export function handle(room, msg, now = Date.now()) {
 
 function feedPush(room, item) {
   room.feed.push(item);
-  if (room.feed.length > 12) room.feed.splice(0, room.feed.length - 12);
+  if (room.feed.length > 24) room.feed.splice(0, room.feed.length - 24);
 }
 function bump(room) { room.ver = (room.ver || 0) + 1; }
 
@@ -214,10 +236,11 @@ export function viewFor(room, pid, now = Date.now()) {
   return {
     code: room.code, game: room.game, status: room.status, offline: room.offline, now, ver: room.ver,
     host: room.hostId === pid,
-    me: { pid, seat, name: me?.name || '', afk: !!me?.afk },
+    me: { pid, seat, name: me?.name || '', afk: !!me?.afk, av: me?.av },
     settings: room.settings,
     seats: room.seats.map((s, i) => s && {
       name: seatName(room, i), bot: !!s.bot, host: !s.bot && s.pid === room.hostId, me: !s.bot && s.pid === pid,
+      ch: s.bot ? s.ch || null : null, av: s.bot ? s.av || null : room.players[s.pid]?.av || null,
       away: !s.bot && isAuto(room, i, now),
     }),
     spectators: Object.entries(room.players)
@@ -225,6 +248,7 @@ export function viewFor(room, pid, now = Date.now()) {
       .map(([id, q]) => ({ name: q.name, me: id === pid, host: id === room.hostId })),
     g: room.g && room.status !== 'lobby' ? G(room).view(room, seat, now) : null,
     feed: room.feed.filter(f => now - f.t < 6000),
+    av: Object.fromEntries(Object.entries(room.players).map(([id, q]) => [id, q.av])),
     nextAt: nextAt(room),
   };
 }
