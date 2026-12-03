@@ -10,6 +10,7 @@ import * as RB from '../public/lib/rabisco.js';
 import * as STP from '../public/lib/stop.js';
 import * as DOM from '../public/lib/domino.js';
 import * as PAL from '../public/lib/palito.js';
+import * as CX from '../public/lib/caxeta.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -794,6 +795,104 @@ check('palito fúria: validações, desistência, ausência e quem sai no meio',
   handle(r2.room, { op: 'start', pid: r2.pid, token: r2.token }, now);
   for (let k = 0; k < 5 && r2.room.status === 'playing'; k++) { now = nextAt(r2.room) || now + 100; tick(r2.room, now); }
   assert.equal(r2.room.status, 'ended');
+});
+
+check('caxeta: trincas, sequências, curinga e batida', () => {
+  const q = (cs, W = '2') => CX.meldQ(cs.split(' '), W);
+  assert.equal(q('7h 7s 7c'), 0); assert.equal(q('7h 7h 7c'), -1, 'trinca precisa de naipes diferentes');
+  assert.equal(q('7h 7s 7c 7d'), 0); assert.equal(q('7h 7s 7c 7d 7h'), -1);
+  assert.equal(q('4h 5h 6h'), 0); assert.equal(q('4h 5s 6h'), -1);
+  assert.equal(q('Ah 2h 3h', '9'), 0, 'Ás antes do 2'); assert.equal(q('Qh Kh Ah'), 0, 'Ás depois do Rei'); assert.equal(q('Kh Ah 2h', '9'), -1, 'não dá a volta');
+  assert.equal(q('4h 6h 2c'), 1, 'curinga no buraco'); assert.equal(q('4h 5h 2c'), 1, 'curinga na ponta'); assert.equal(q('9h 9s 2c'), 1);
+  assert.equal(q('9h 2s 2c'), -1, 'no máximo um curinga por jogo');
+  assert.equal(q('Ah 2h 3h 2s', '2'), 1, 'carta do curinga no lugar dela + outra de curinga');
+  assert.equal(q('2h 2s 2c', '2'), 0); assert.equal(q('3d 4d 2s 6d 7d'), 1);
+  assert.equal(CX.wildOf('Kh'), 'A'); assert.equal(CX.wildOf('9s'), 'T');
+  const b = CX.beatOf('7h 7s 7c 4d 5d 6d Jc Qc Kc 3s'.split(' '), '2');
+  assert.ok(b && b.discard === '3s' && b.clean && b.melds.length === 3);
+  const b10 = CX.beatOf('7h 7s 7c 4d 5d 6d Jc Qc Kc Ac'.split(' '), '2');
+  assert.ok(b10 && b10.discard === null, 'bate com as 10');
+  const dirty = CX.beatOf('7h 7s 2c 4d 5d 6d Jc Qc Kc 3s'.split(' '), '2');
+  assert.ok(dirty && !dirty.clean);
+  assert.equal(CX.beatOf('7h 7s 9c 4d 5d 6d Jc Qc Kc 3s'.split(' '), '2'), null);
+  assert.equal(CX.beatOf('7h 7s 7c 4d 5d 6d Jc Qc Kc 3s'.split(' '), '2', '3s'), null, 'não bate descartando a carta do lixo');
+  // prefere a batida limpa quando dá pra escolher
+  const pref = CX.beatOf('7h 7s 7c 2d 5d 6d 4d Jc Qc Kc'.split(' '), '2');
+  assert.ok(pref && pref.clean && pref.discard === '2d');
+  const ar = CX.arrange('7h Kc 7s 2c 4d 9h 5d Qc 3s'.split(' '), '2');
+  assert.equal(ar.melds.flat().length + ar.rest.length, 9);
+});
+const caxetaStep = (room, v, send) => {
+  const g = v.g, me = v.me.seat, R = room.g;
+  const total = R.hands.reduce((a, h) => a + h.length, 0) + R.monte.length + R.lixo.length + 1;
+  assert.equal(total, 104, 'carta sumiu ou apareceu');
+  g.hands.forEach((h, i) => { if (i !== me) assert.ok(h.every(c => c === null), 'vazou carta'); });
+  if (me < 0 || g.turn !== me) return;
+  if (g.can.draw) { send({ t: g.can.take && Math.random() < 0.3 ? 'take' : 'draw' }); return; }
+  if (g.can.beat && Math.random() < 0.9) { send({ t: 'beat' }); return; }
+  if (g.can.discard) { const h = g.hands[me].filter(c => c !== g.took); send({ t: 'discard', c: h[Math.random() * h.length | 0] }); }
+};
+check('caxeta: partidas completas com bots, pontos caindo até sobrar um', () => {
+  const stats = { games: 0, hands: 0, clean: 0, dirty: 0, void: 0, turns: 0 };
+  for (let k = 0; k < 25; k++) {
+    const size = [2, 3, 4, 5, 6][k % 5];
+    const room = simGeneric('caxeta', { bots: size - 1, settings: { size, pts: 3 }, onStep: caxetaStep, maxSteps: 200000 });
+    assert.equal(room.status, 'ended', 'não terminou');
+    const g = room.g;
+    assert.equal(g.ranking.length, size);
+    assert.ok(g.pts[g.winner] > 0 && g.ranking.slice(1).every(i => g.pts[i] <= 0));
+    stats.games++; stats.hands += g.handNo;
+  }
+  // só bots, pra medir o ritmo
+  for (let k = 0; k < 20; k++) {
+    let now = 80_000_000;
+    const { room, pid, token } = createRoom({ code: 'CAXB', game: 'caxeta', name: 'Ana', offline: false, now });
+    handle(room, { op: 'fillBots', pid, token }, now);
+    handle(room, { op: 'start', pid, token }, now);
+    room.players[pid].afk = true;
+    let n = 0, lastHand = 0;
+    while (room.status === 'playing' && n++ < 400000) {
+      const g = room.g;
+      if (g.phase === 'show' && g.handNo !== lastHand) { lastHand = g.handNo; if (g.show.void) stats.void++; else { stats[g.show.clean ? 'clean' : 'dirty']++; stats.turns += g.turns; } }
+      const t = nextAt(room); now = t ? Math.max(now + 50, Math.min(t, now + 2000)) : now + 300; tick(room, now);
+    }
+    assert.equal(room.status, 'ended');
+  }
+  console.log('     ', JSON.stringify(stats), '· jogadas por mão (bots):', (stats.turns / (stats.clean + stats.dirty)).toFixed(1));
+  assert.ok(stats.clean + stats.dirty > 30 && stats.void < (stats.clean + stats.dirty) / 4, 'mãos demais sem batida');
+});
+check('caxeta: validações, lixo, tempo esgotado e jogar no automático', () => {
+  let now = 90_000_000;
+  const { room, pid, token } = createRoom({ code: 'CAXV', game: 'caxeta', name: 'Ana', offline: false, now });
+  handle(room, { op: 'settings', pid, token, settings: { size: 2, pts: 3, timer: 20 } }, now);
+  handle(room, { op: 'addBot', pid, token, seat: 1 }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g, act = a => handle(room, { op: 'act', pid, token, a }, now);
+  // força a vez do humano
+  g.turn = 0; g.phase = 'draw'; g.autoTurn = false; g.deadline = now + 20000; g.nextAt = g.deadline;
+  assert.throws(() => act({ t: 'discard', c: g.hands[0][0] }), /Compre/);
+  assert.throws(() => act({ t: 'beat' }), /Compre/);
+  const top = g.lixo[g.lixo.length - 1];
+  act({ t: 'take' });
+  assert.equal(g.took, top); assert.equal(g.hands[0].length, 10);
+  assert.throws(() => act({ t: 'draw' }), /já comprou/);
+  assert.throws(() => act({ t: 'discard', c: top }), /acabou de pegar/);
+  assert.throws(() => act({ t: 'discard', c: 'Xx' }), /não está/);
+  if (!g.beat) assert.throws(() => act({ t: 'beat' }), /Ainda não/);
+  act({ t: 'discard', c: g.hands[0].find(c => c !== top) });
+  assert.equal(g.hands[0].length, 9); assert.equal(g.turn, 1);
+  assert.throws(() => act({ t: 'draw' }), /vez/);
+  // deixa o tempo correr: o bot joga e, na vez do humano, o relógio joga por ele
+  let n = 0;
+  while (g.turn !== 0 && n++ < 100) { handle(room, { op: 'sync', pid, token, touch: true }, now); const t = nextAt(room); now = t ? Math.max(now + 50, t) : now + 300; tick(room, now); }
+  if (g.phase === 'draw' && g.turn === 0) {
+    const before = g.turns;
+    now = g.deadline + 1; handle(room, { op: 'sync', pid, token, touch: true }, now); tick(room, now);
+    assert.equal(g.phase, 'discard', 'comprou sozinho no tempo esgotado');
+    now = g.deadline + 1; handle(room, { op: 'sync', pid, token, touch: true }, now); tick(room, now);
+    assert.ok(g.turns > before || g.phase === 'show', 'descartou sozinho');
+    assert.ok(room.players[pid].afk, 'dois tempos esgotados = ausente');
+  }
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

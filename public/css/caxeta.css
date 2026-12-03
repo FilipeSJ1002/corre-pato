@@ -1,0 +1,92 @@
+/* Caxeta: feltro azul de clube, monte, vira, lixo e a mão arrumada em jogos (escopado em .tb.caxeta) */
+.tb.caxeta .table{--cloth:radial-gradient(ellipse at 50% 40%,#1f6fb2 0,#155a93 45%,#0b3d66 82%);--edge:#082a47}
+.tb.caxeta .tb-top{background:radial-gradient(ellipse at 40% 30%,#ffffff2a,transparent 45%)}
+.tb.caxeta .tb-mid{gap:10px}
+
+/* centro: monte · vira · lixo */
+.cx-mid{display:flex;align-items:flex-end;justify-content:center;gap:clamp(14px,3vw,30px)}
+.cx-mid small{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font:800 11px Outfit,sans-serif;color:#cfe6ff;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.cx-pile{position:relative;background:none;border:0;padding:0;cursor:pointer;width:calc(var(--cw,60px) + 22px);height:calc(var(--cw,60px) * 1.4 + 10px);--cw:clamp(48px,5.6vw,64px);font:inherit;color:inherit}
+.cx-pile:disabled{cursor:default}
+.cx-pile .card{position:absolute;left:calc(var(--j,0) * 3px);top:calc(var(--j,0) * -3px)}
+.cx-monte:not(:disabled) .card:last-of-type{box-shadow:0 4px 0 var(--toon-ink),0 0 0 4px #ffd60a;animation:cxGlow 1s ease-in-out infinite alternate}
+.cx-monte:not(:disabled):hover .card:last-of-type{transform:translateY(-6px) rotate(-3deg)}
+@keyframes cxGlow{to{box-shadow:0 4px 0 var(--toon-ink),0 0 0 6px #ffd60a99}}
+.cx-count{position:absolute;right:-6px;top:-10px;z-index:5;background:#ffd60a;color:#1d1d1b;border:3px solid var(--toon-ink);border-radius:999px;min-width:32px;text-align:center;padding:0 6px;font:800 14px/22px Outfit,sans-serif;box-shadow:0 3px 0 var(--toon-ink)}
+.cx-lixo span{position:absolute;left:calc(12px + var(--j) * 7px);top:calc(var(--j) * -1px);transform:rotate(calc(var(--j) * 6deg));transform-origin:50% 100%}
+.cx-lixo span .card{position:static}
+.cx-lixo span:not(:last-of-type) .card{filter:brightness(.8)}
+.cx-lixo:not(:disabled) span:last-of-type .card{box-shadow:0 4px 0 var(--toon-ink),0 0 0 4px #4cc9f0}
+.cx-lixo:not(:disabled):hover span:last-of-type{transform:translateY(-6px) rotate(3deg)}
+.cx-lixo.fresh span:last-of-type{animation:toss .45s cubic-bezier(.2,.8,.3,1.2) both}
+.cx-lixo .cx-empty{position:absolute;inset:0;display:grid;place-items:center;border:3px dashed #cfe6ff88;border-radius:12px;font:700 13px Outfit,sans-serif;color:#cfe6ff;transform:none}
+.cx-vira{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:2px}
+.cx-vira .card{--cw:clamp(42px,4.8vw,54px);transform:rotate(-8deg)}
+.cx-vira small{bottom:-20px}
+.cx-wildtag{order:-1;background:#ff006e;color:#fff;border:3px solid var(--toon-ink);border-radius:999px;padding:1px 10px;font:800 12px Outfit,sans-serif;box-shadow:0 3px 0 var(--toon-ink);white-space:nowrap;transform:rotate(-3deg)}
+.tb.caxeta .tb-msg{margin-top:20px}
+
+/* curinga: estrelinha rosa no canto */
+.tb.caxeta .card.wild{background:linear-gradient(160deg,#fff 0,#ffe3f1 100%)}
+.tb.caxeta .card.wild::after{content:"★";position:absolute;right:-9px;top:-11px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#ff006e;color:#fff;border:2px solid var(--toon-ink);font-size:12px;line-height:1}
+
+/* batida: jogos na mesa */
+.cx-show{display:flex;flex-direction:column;align-items:center;gap:8px;background:#0b3d66cc;border:3px solid var(--toon-ink);border-radius:18px;padding:10px 14px;box-shadow:0 5px 0 var(--toon-ink);max-width:100%}
+.cx-show.anim{animation:sayin .4s both}
+.cx-show b{font:400 24px/1 Limelight,serif;color:#ffd60a;-webkit-text-stroke:1px var(--toon-ink)}
+.cx-show small{font:700 12px Outfit,sans-serif;color:#cfe6ff;text-align:center}
+.cx-melds{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.cx-meld{display:flex;padding:4px 6px 6px;border-radius:10px;background:#ffffff1f}
+.cx-show.anim .cx-meld{animation:cxIn .45s calc(var(--n,0) * .15s) both}
+.cx-meld .card{--cw:clamp(36px,4vw,46px);margin-left:-12px}
+.cx-meld .card:first-child{margin-left:0}
+@keyframes cxIn{from{transform:translateY(16px) scale(.8);opacity:0}}
+
+/* pontos de cada um */
+.cx-pips{display:inline-flex;gap:3px;margin-right:4px;vertical-align:middle}
+.cx-pips i{width:10px;height:10px;border-radius:50%;border:2px solid var(--toon-ink);background:#0004}
+.cx-pips i.on{background:#ffd60a}
+.cx-pts{display:inline-block;background:#ffd60a;color:#1d1d1b;border:2px solid var(--toon-ink);border-radius:999px;padding:0 8px;font:800 12px Outfit,sans-serif;margin-right:4px}
+
+/* minha mão: jogos sublinhados de verde, soltas à parte */
+.tb .cx-hand{gap:14px;align-items:flex-end;min-height:120px}
+.tb .cx-hand .cx-group{display:flex;padding:0 4px 8px;border-radius:12px;position:relative}
+.tb .cx-hand .cx-group:not(.loose){background:linear-gradient(#0000 70%,#38b00033);box-shadow:inset 0 -5px 0 #38b000}
+.tb .cx-hand .cx-group .card{margin-left:-14px}
+.tb .cx-hand .cx-group .card:first-child{margin-left:0}
+.tb .cx-hand .card:disabled{filter:none}
+.tb .cx-hand .card.sel{transform:translateY(-22px) rotate(-2deg);box-shadow:0 4px 0 var(--toon-ink),0 0 0 4px #ffd60a;z-index:2}
+.tb .cx-hand .card.fly{animation:cxNew .6s cubic-bezier(.2,.8,.3,1.2) both}
+.tb .cx-hand .card.new:not(.sel){box-shadow:0 4px 0 var(--toon-ink),0 0 0 3px #4cc9f0}
+.tb .cx-hand .card.took{box-shadow:0 4px 0 var(--toon-ink),0 0 0 3px #4cc9f0;filter:brightness(.92)}
+@keyframes cxNew{from{transform:translateY(-40px) scale(.85);opacity:.3}}
+
+.cx-beat{background:#38b000!important;color:#fff!important;font:400 26px/1 Limelight,serif!important;letter-spacing:.04em;padding:12px 30px!important;border:4px solid var(--toon-ink)!important;box-shadow:0 6px 0 var(--toon-ink)!important;animation:dvPulse .5s infinite alternate}
+@keyframes dvPulse{to{transform:scale(1.06) rotate(-1deg)}}
+
+.cx-cmsg{display:none}
+@media (max-width:600px){
+  .tb.caxeta[data-n="3"] .tb-mid{top:54%}
+  .tb.caxeta[data-n="4"] .tb-mid{top:65%}
+  .tb.caxeta[data-n="5"] .tb-mid{top:38%}
+  .tb.caxeta .tb-mid .tb-msg{display:none}
+  .tb.caxeta .tb-mid.cx-showing{top:47%;z-index:12}
+  .cx-show{padding:8px 10px;gap:6px;background:#0b3d66}
+  .cx-show small{display:none}
+  .cx-melds{gap:6px}
+  .cx-cmsg{display:block;flex-basis:100%;margin:0;text-align:center;font-weight:700;color:var(--ink);font-size:14px}
+  .cx-mid{gap:12px}
+  .cx-pile{--cw:44px}
+  .cx-vira .card{--cw:38px}
+  .cx-wildtag{font-size:11px;padding:0 7px}
+  .tb .cx-hand{gap:8px;margin-top:10px}
+  .tb .cx-hand .card{--cw:46px}
+  .tb .cx-hand .cx-group .card{margin-left:-16px}
+  .tb .cx-hand .cx-group .card:first-child{margin-left:0}
+  .tb .cx-hand .card.sel{transform:translateY(-16px)}
+  .cx-meld{padding:3px 4px 4px}
+  .cx-meld .card{--cw:30px;margin-left:-11px}
+  .cx-show b{font-size:19px}
+  .cx-beat{font-size:22px!important;padding:10px 22px!important}
+}
+@media (prefers-reduced-motion:reduce){.cx-monte .card,.cx-lixo span,.cx-meld,.cx-hand .card.fly,.cx-show,.cx-meld,.cx-beat{animation:none!important}}

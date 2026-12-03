@@ -10,6 +10,7 @@ Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de 
 | **Fodinha** | palpite de vazas; errou por X, perde X vidas; na rodada de 1 carta ela fica na testa |
 | **Mau-Mau** | descarte por naipe/valor; 8 curinga, 2 compra 2, Dama pula, Ás inverte; grite MAU-MAU com 1 carta |
 | **Duvido** | blefe: jogue cartas viradas dizendo o valor da vez (ou minta); quem duvida errado leva a pilha · 3 a 8 |
+| **Caxeta** | 9 cartas, compre do monte ou do lixo e forme sequências do mesmo naipe ou trincas de naipes diferentes; a carta seguinte à vira é curinga. Bateu, os outros perdem 1 ponto (2 se a batida foi sem curinga); zerou, tá fora · 2 a 6 |
 | **Patópolis** | jogo de imóveis original: compre, cobre aluguel, construa casinhas, fuja da Lagoa e das Fofocas · 2 a 6 |
 | **Mistério do Pão de Queijo** | dedução: quem comeu, com o quê e onde? palpites secretos, bloquinho e acusação · 3 a 6 |
 | **Ludo** | dado, peões, comer e casa segura · 2 ou 4 |
@@ -18,6 +19,7 @@ Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de 
 | **Cidade Dorme** | assassino, xerife, médico e cidadãos; noite e dia com narrador, chat e votação · 6 a 10 |
 | **Stop! (Adedonha)** | letra sorteada, categorias, STOP! e conferência com voto 👎; 10 se só você pensou, 5 se repetiu · 2 a 10 |
 | **Rabisco do Pato** | desenha e adivinha: escolha a palavra, desenhe, e os outros chutam no chat; bots desenham também · 2 a 10 |
+| **Palito Fúria** | briga de palito em ondas, com armas, missões e chefe. Na sala vira desafio: cada um luta no seu aparelho, tem 1 a 3 tentativas e vale a melhor pontuação; dá pra treinar sem valer · 1 a 8 |
 
 Pra deixar tudo mais engraçado:
 - **Turma de personagens** desenhados (Dona Neide, Zé Blefe, Tio do Pavê, Bia Fichinha…) com expressões e bordões; você escolhe o seu no menu.
@@ -68,6 +70,7 @@ public/
   js/palpite-view.js    tela da Fodinha
   js/maumau-view.js     tela do Mau-Mau
   js/duvido-view.js     tela do Duvido (pilha, valor da vez e botão DUVIDO!)
+  js/caxeta-view.js     tela da Caxeta (monte, vira, lixo e a mão arrumada em jogos)
   js/magnata-view.js    tela do Patópolis
   js/misterio-view.js   tela do Mistério
   js/ludo-view.js       tela do Ludo
@@ -76,6 +79,8 @@ public/
   js/cidade-view.js     tela da Cidade Dorme
   js/rabisco-view.js    tela do Rabisco do Pato (folha de desenho)
   js/stop-view.js       tela do Stop! (folha de caderno e conferência)
+  js/palito-view.js     tela do Palito Fúria (placar do desafio e tela cheia)
+  js/palito-game.js     o jogo do Palito Fúria (canvas, controles de toque e teclado)
   js/table.js           peças comuns das mesas de desenho
   js/fun.js             arremessos, balões com voz, câmera e 3D
   js/toons.js           gerador das caras (SVG)
@@ -90,6 +95,7 @@ public/
   lib/palpite.js        regras + bots da Fodinha
   lib/maumau.js         regras + bots do Mau-Mau
   lib/duvido.js         regras + bots blefadores do Duvido
+  lib/caxeta.js         regras (jogos, curinga, batida) + bots da Caxeta
   lib/magnata.js        regras + bots do Patópolis
   lib/misterio.js       regras + bots do Mistério
   lib/ludo.js           regras + bots do Ludo
@@ -98,6 +104,7 @@ public/
   lib/cidade.js         regras + bots + narrador da Cidade Dorme
   lib/rabisco.js        regras, palavras e rabiscos dos bots do Rabisco do Pato
   lib/stop.js           regras, categorias e banco de palavras dos bots do Stop!
+  lib/palito.js         desafio de pontos do Palito Fúria (tentativas, placar ao vivo e bots)
 test/                   simulações do motor e testes no navegador
 build.mjs               gera dist/ (minificado) para o deploy
 ```
