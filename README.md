@@ -125,7 +125,7 @@ Com o servidor local, abra `http://localhost:5173/?peer=127.0.0.1:9000`.
 npm test             # simula centenas de partidas de todos os jogos (fichas, placar, nada vazando)
 npm run e2e          # Playwright: menu, jogos offline, sala online com 2 navegadores (precisa do dev + peer)
 GAMES=magnata,misterio,ludo,naval,cidade node test/e2e-games.mjs   # fumaça dos jogos de tabuleiro/festa
-node test/e2e-social.mjs   # editor, voz (3 navegadores, microfone falso), Rabisco, Stop e Dominó online
+node test/e2e-social.mjs   # editor, voz (3 navegadores, microfone falso), Rabisco, Stop, Dominó e Caxeta online
 ```
 
 ## Deploy no Vercel

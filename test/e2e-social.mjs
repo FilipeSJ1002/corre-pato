@@ -1,12 +1,12 @@
 // Editor de personagem, chat de voz e jogos de festa (Rabisco, Stop) com 2–3 navegadores.
 // Uso: node test/e2e-social.mjs  (precisa de: node test/serve.mjs 5173  e  npx peerjs --port 9000 --host 127.0.0.1)
-// ONLY=editor,voice,rabisco,stop,domino,switch escolhe as partes.
+// ONLY=editor,voice,rabisco,stop,domino,caxeta,switch escolhe as partes.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:5173';
 const OUT = process.env.OUT || '/tmp';
-const ONLY = process.env.ONLY || 'editor,voice,rabisco,stop,domino,switch';
+const ONLY = process.env.ONLY || 'editor,voice,rabisco,stop,domino,caxeta,switch';
 const errors = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -179,6 +179,47 @@ if (ONLY.includes('domino')) {
   if (nums(sh) !== nums(sa).split('-').reverse().join('-')) errors.push(`dominó: placares não batem (${sh} / ${sa})`);
   await H.screenshot({ path: OUT + '/dm-online-host.png' }); await A.screenshot({ path: OUT + '/dm-online-guest.png' });
   console.log('dominó ok: jogadas host/ana', plays.join('/'), '| placar', nums(sh), 'x', nums(sa));
+}
+if (ONLY.includes('caxeta')) {
+  // anfitrião e convidada jogam a Caxeta online até a primeira batida, sem ver a mão de ninguém
+  const q = '?peer=127.0.0.1:9000&nosw';
+  const H = await page('cx-host'), A = await page('cx-guest', { width: 412, height: 860 });
+  await H.goto(BASE + '/' + q); await H.fill('#nick', 'Host');
+  await H.click('.game-tile[data-game="caxeta"]'); await H.click('#create');
+  await H.waitForSelector('#lobby:not([hidden])');
+  const code = (await H.textContent('#codeBig')).replace(/\W/g, '');
+  await A.goto(BASE + '/' + q); await A.fill('#nick', 'Ana'); await A.fill('#code', code); await A.click('#join');
+  await A.waitForSelector('#lobby:not([hidden])');
+  await H.click('#fillBots'); await H.waitForSelector('#startBtn:not([disabled])');
+  await H.click('#startBtn');
+  for (const P of [H, A]) await P.waitForSelector('.tb.caxeta .cx-mid', { timeout: 15000 });
+  const t0 = Date.now(); let plays = [0, 0], peek = 0, beats = 0;
+  while (Date.now() - t0 < 150000) {
+    if (await H.$('.cx-show') && await A.$('.cx-show')) break;
+    for (const [k, P] of [[0, H], [1, A]]) {
+      if (!(await P.$('.cx-show'))) peek += await P.$$eval('.tb-seat .card', e => e.length);
+      const bt = await P.$('.cx-beat');
+      if (bt) { await bt.click().catch(() => {}); beats++; continue; }
+      const draw = await P.$('.cx-monte:not([disabled])');
+      if (draw) { await draw.click().catch(() => {}); await sleep(400); }
+      if (await P.$('.cx-beat')) continue;
+      const loose = await P.$$('.cx-hand .cx-group.loose button.card:not([disabled])');
+      const pool = loose.length ? loose : await P.$$('.cx-hand button.card:not([disabled])');
+      if (!pool.length) continue;
+      await pool[pool.length - 1].click().catch(() => {});
+      await sleep(150);
+      if (await P.$('.tb-ctrl [data-a="discard"]:not([disabled])')) { await P.click('.tb-ctrl [data-a="discard"]').catch(() => {}); plays[k]++; }
+    }
+    await sleep(300);
+  }
+  const done = !!(await H.$('.cx-show')) && !!(await A.$('.cx-show'));
+  if (!done) errors.push('caxeta: a primeira mão não terminou para os dois');
+  if (peek) errors.push('caxeta: cartas dos outros apareceram nos lugares');
+  if (!plays[1]) errors.push('caxeta: a convidada não conseguiu jogar');
+  const by = [await H.textContent('.cx-show b').catch(() => ''), await A.textContent('.cx-show b').catch(() => '')];
+  if (by[0] !== by[1]) errors.push(`caxeta: batida diferente para cada um (${by.join(' / ')})`);
+  await H.screenshot({ path: OUT + '/cx-online-host.png' }); await A.screenshot({ path: OUT + '/cx-online-guest.png' });
+  console.log('caxeta ok: descartes host/ana', plays.join('/'), '|', by[0], '| botões BATER', beats);
 }
 if (ONLY.includes('switch')) {
   // o anfitrião troca de jogo no lobby e a convidada vai junto, sentada
