@@ -12,6 +12,7 @@ import * as DOM from '../public/lib/domino.js';
 import * as PAL from '../public/lib/palito.js';
 import * as CX from '../public/lib/caxeta.js';
 import * as XZ from '../public/lib/xadrez.js';
+import * as FC from '../public/lib/forca.js';
 import * as VH from '../public/lib/velha.js';
 import * as DM from '../public/lib/damas.js';
 import * as GO from '../public/lib/go.js';
@@ -1010,6 +1011,63 @@ check('velha: bot difícil nunca perde, série alterna quem começa e conta as v
   handle(room, { op: 'restart', pid, token }, now);
   assert.equal(room.g.xSeat, 1 - xs, 'X troca na revanche');
   assert.ok(room.g.rid > rid0, 'rid novo na revanche');
+});
+
+const forcaStep = (room, v, send) => {
+  const g = v.g, R = room.g;
+  if (!g) return;
+  // a palavra nunca vaza antes da hora
+  if (R.phase === 'play') { assert.ok(g.word.every((x, i) => !x.c || R.cur.got.includes(x.c)), 'vazou letra'); assert.equal(g.word.length, R.cur.w.length); if (!R.cur.hint) assert.equal(g.hint, ''); }
+  if (g.can.guess) { if (Math.random() < 0.1 && g.can.hint) send({ t: 'hint' }); send({ t: 'guess', c: FC.botLetter(R, 'm').toLowerCase() }); }
+  else if (g.can.next && Math.random() < 0.5) send({ t: 'next' });
+};
+check('forca: campanhas inteiras (sozinho, com bots, nos três níveis) terminam zeradas ou sem vidas', () => {
+  const ends = {};
+  for (const nivel of FC.LEVELS) for (const [size, bots] of [[1, 0], [3, 2]]) for (const fases of [10, 25]) {
+    const room = simGeneric('forca', { bots, settings: { nivel, size, fases }, onStep: forcaStep, maxSteps: 20000 });
+    assert.equal(room.status, 'ended', 'campanha não terminou');
+    const g = room.g;
+    assert.ok(g.lives >= 0 && g.lives <= FC.MAXL);
+    assert.ok(g.result === 'done' ? g.ph === fases : g.lives === 0);
+    assert.deepEqual([...g.ranking].sort(), g.order.slice().sort());
+    const key = `${nivel}/${size}`; ends[key] = (ends[key] || '') + (g.result === 'done' ? 'Z' : g.ph);
+  }
+  console.log('     ', JSON.stringify(ends));
+});
+check('forca: vez, letra repetida, 3 seguidas, dica do difícil custa parte, palavra perfeita dá vida', () => {
+  const now = 70_000_000;
+  const { room, pid, token } = createRoom({ code: 'FORC', game: 'forca', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'settings', pid, token, settings: { nivel: 'dificil', size: 2 } }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g, as = s => (s === 0 ? { pid, token } : { pid: b.pid, token: b.token });
+  const act = (s, a) => handle(room, { op: 'act', ...as(s), a }, now);
+  g.cur.w = 'BANANA'; g.cur.got = []; g.cur.bad = [];
+  const t = g.turnSeat;
+  assert.throws(() => act(1 - t, { t: 'guess', c: 'a' }), /vez/);
+  assert.throws(() => act(1 - t, { t: 'hint' }), /vez/);
+  act(t, { t: 'hint' }); assert.equal(g.cur.parts, 1, 'enigma custa uma parte');
+  assert.throws(() => act(t, { t: 'hint' }), /aberta/);
+  act(t, { t: 'guess', c: 'á' }); assert.equal(g.turnSeat, 1 - t, 'chutou, passa a vez'); assert.equal(g.pts[t], 30);
+  assert.throws(() => act(1 - t, { t: 'guess', c: 'A' }), /já foi/);
+  act(1 - t, { t: 'guess', c: 'N' }); act(t, { t: 'guess', c: 'X' });
+  assert.equal(g.cur.parts, 2);
+  act(1 - t, { t: 'guess', c: 'B' });
+  assert.equal(g.phase, 'gap'); assert.equal(g.card.kind, 'win'); assert.equal(g.ph, 1);
+  assert.ok(viewFor(room, pid, now).g.word.every(x => x.c), 'mostra a palavra no fim');
+  handle(room, { op: 'act', ...as(0), a: { t: 'next' } }, now);
+  assert.equal(g.phase, 'play'); assert.equal(g.ph, 1);
+  // 3 seguidas tiram uma parte; palavra sem erro dá vida
+  g.cur.w = 'ABCD'; g.cur.parts = 2; const lives = g.lives;
+  act(g.turnSeat, { t: 'guess', c: 'A' }); act(g.turnSeat, { t: 'guess', c: 'B' }); act(g.turnSeat, { t: 'guess', c: 'C' });
+  assert.equal(g.cur.parts, 1, '3 seguidas (do time) tiram uma parte');
+  act(g.turnSeat, { t: 'guess', c: 'D' });
+  assert.equal(g.card.kind, 'perfect'); assert.equal(g.lives, lives + 1);
+  tick(room, g.nextAt);
+  // enforcar tira vida e troca a palavra da mesma fase
+  const ph = g.ph, before = g.list[ph]; g.cur.w = 'QQQ';
+  for (const c of 'ABCDEF') act(g.turnSeat, { t: 'guess', c });
+  assert.equal(g.card.kind, 'lose'); assert.equal(g.lives, lives); assert.notEqual(g.list[ph], before); assert.equal(g.ph, ph);
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }
