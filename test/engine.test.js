@@ -12,6 +12,7 @@ import * as DOM from '../public/lib/domino.js';
 import * as PAL from '../public/lib/palito.js';
 import * as CX from '../public/lib/caxeta.js';
 import * as XZ from '../public/lib/xadrez.js';
+import * as VH from '../public/lib/velha.js';
 import * as DM from '../public/lib/damas.js';
 import * as GO from '../public/lib/go.js';
 import assert from 'node:assert/strict';
@@ -911,12 +912,13 @@ const duelStep = mod => (room, v, send) => {
   if (!g || !g.can) return;
   if (mod === 'xadrez' && g.can.move) { const ms = XZ.legalMoves(g.pos); const m = ms[Math.random() * ms.length | 0]; send({ t: 'move', f: m.f, to: m.t, pr: 'Q' }); }
   if (mod === 'damas' && g.can.move) { const ms = DM.legalMoves(g.pos); const m = ms[Math.random() * ms.length | 0]; send({ t: 'move', f: m.f, path: m.path }); }
+  if (mod === 'velha' && g.can.play) { const f = g.b.map((x, i) => (x ? -1 : i)).filter(i => i >= 0); send({ t: 'play', i: f[Math.random() * f.length | 0] }); }
   if (mod === 'go') {
     if (g.can.play) { const pts = GO.legalPoints(g.pos).filter(i => !GO.isEye(g.pos, i, g.pos.turn)); send(pts.length && Math.random() < 0.97 ? { t: 'play', i: pts[Math.random() * pts.length | 0] } : { t: 'pass' }); }
     else if (g.can.score && !g.agree[v.me.seat]) send({ t: 'agree' });
   }
 };
-for (const game of ['xadrez', 'damas', 'go']) {
+for (const game of ['xadrez', 'damas', 'go', 'velha']) {
   check(`${game}: partidas inteiras contra o bot terminam com vencedor ou empate`, () => {
     const ends = {};
     for (let k = 0; k < 3; k++) {
@@ -967,6 +969,47 @@ check('xadrez/damas/go: vez, desistência, empate combinado e cores trocam na re
   handle(R2.room, { op: 'act', ...as(1), a: { t: 'agree' } }, now);
   assert.equal(R2.room.status, 'ended');
   assert.ok(R2.room.g.winner === 0 || R2.room.g.winner === 1);
+});
+
+check('velha: bot difícil nunca perde, série alterna quem começa e conta as velhas', () => {
+  // o difícil nunca perde, nem começando nem respondendo, contra lances aleatórios
+  for (let k = 0; k < 200; k++) {
+    const b = Array(9).fill(null), bot = k % 2 ? 'X' : 'O';
+    let p = 'X', w = null;
+    while (!(w = VH.winner(b))) { const f = b.map((x, i) => (x ? -1 : i)).filter(i => i >= 0); b[p === bot ? VH.botMove(b, bot, 'd') : f[Math.random() * f.length | 0]] = p; p = p === 'X' ? 'O' : 'X'; }
+    assert.ok(w.p === bot || w.p === 'D', 'bot difícil perdeu');
+  }
+  // médio fecha a vitória quando pode
+  assert.equal(VH.botMove(['O', 'O', null, 'X', 'X', null, null, null, null], 'O', 'm'), 2);
+  const now = 60_000_000;
+  const { room, pid, token } = createRoom({ code: 'VELH', game: 'velha', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'settings', pid, token, settings: { wins: 2 } }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const as = s => (s === 0 ? { pid, token } : { pid: b.pid, token: b.token });
+  const g = room.g, xs = g.xSeat, rid0 = g.rid;
+  const play = (seat, i) => handle(room, { op: 'act', ...as(seat), a: { t: 'play', i } }, now);
+  assert.throws(() => play(1 - xs, 4), /vez/);
+  // X faz a linha de cima
+  play(xs, 0); assert.throws(() => play(1 - xs, 0), /ocupada/); play(1 - xs, 3); play(xs, 1); play(1 - xs, 4); play(xs, 2);
+  assert.equal(g.phase, 'gap'); assert.deepEqual(g.roundEnd.line, [0, 1, 2]); assert.equal(g.score[xs], 1);
+  assert.throws(() => play(1 - xs, 5), /próxima rodada/);
+  tick(room, g.nextAt);
+  assert.equal(room.g.round, 2); assert.equal(room.g.mark, 'O', 'quem começa troca');
+  assert.equal(room.g.turnSeat, 1 - xs);
+  // rodada 2: velha
+  for (const [s, i] of [[1, 0], [0, 1], [1, 2], [0, 4], [1, 3], [0, 5], [1, 7], [0, 6], [1, 8]]) play(s ? 1 - xs : xs, i);
+  assert.equal(room.g.draws, 1); assert.equal(room.g.roundEnd.w, null);
+  tick(room, room.g.nextAt);
+  // rodada 3: X começa de novo e ganha a série
+  assert.equal(room.g.mark, 'X');
+  play(xs, 0); play(1 - xs, 1); play(xs, 4); play(1 - xs, 2); play(xs, 8);
+  tick(room, room.g.nextAt);
+  assert.equal(room.status, 'ended'); assert.equal(room.g.winner, xs);
+  assert.deepEqual(room.g.history.length, 3);
+  handle(room, { op: 'restart', pid, token }, now);
+  assert.equal(room.g.xSeat, 1 - xs, 'X troca na revanche');
+  assert.ok(room.g.rid > rid0, 'rid novo na revanche');
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

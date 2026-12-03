@@ -17,12 +17,13 @@ import * as cidade from './cidade.js';
 import * as naval from './naval.js';
 import * as ludo from './ludo.js';
 import * as xadrez from './xadrez.js';
+import * as velha from './velha.js';
 import * as damas from './damas.js';
 import * as go from './go.js';
 import { rid, cleanName, isAuto, seatName, fail, STALE_MS } from './util.js';
 import { THROWABLES, CAST, cleanAv, say as castSay } from './cast.js';
 
-export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata, rabisco, stop, duvido, domino, palito, caxeta, xadrez, damas, go };
+export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata, rabisco, stop, duvido, domino, palito, caxeta, xadrez, damas, go, velha };
 export const REACTIONS = ['👏', '😂', '😱', '😡', '🤔', '🔥'];
 const MAX_PEOPLE = 16;
 

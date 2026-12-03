@@ -165,3 +165,39 @@ body[data-cam="3d"] .du-bw{transform:perspective(1300px) rotateX(16deg);margin:-
 .go-log li:nth-child(odd){background:#ffffff08;border-radius:6px}
 .go-log li{padding:1px 6px}
 .go-hint{margin:0;color:#ffd60a;font-weight:700;text-align:center;font-size:13px}
+
+/* ---------- Jogo da Velha 3D ---------- */
+.du-velha .du-bw,body[data-cam] .du-velha .du-bw{transform:none;margin:0}
+.du-velha .du-board{border-radius:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#4b5058 0%,#3a3e44 58%,#2c2f34 100%);box-shadow:0 10px 0 #1f2125,0 26px 40px #000b,inset 0 0 0 2px #ffffff10}
+.vh-stage{position:absolute;inset:0;touch-action:manipulation;outline:none}
+.vh-stage:focus-visible{box-shadow:inset 0 0 0 3px #4a78ff}
+.vh-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vh-load{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#b8bdc5;font-weight:700;pointer-events:none}
+.vh-chip{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:6px;font:800 13px/1 system-ui,sans-serif;font-style:normal;color:#fff;box-shadow:0 2px 0 #0006}
+.vh-chip.x{background:#ff5a36}.vh-chip.o{background:#4a78ff}
+.vh-tip{margin:0;text-align:center;color:var(--mute);font-size:13px}
+.vh-score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 8px}
+.vh-score>div{background:#4a4f57;border:3px solid #24272c;border-radius:14px;padding:5px 4px 3px;text-align:center;box-shadow:0 4px 0 #1f2125}
+.vh-score span{display:block;font-size:12px;color:#d4d7dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-score b{display:block;font-size:26px;line-height:1.1;color:#f1f2f4}
+.vh-score .x b{color:#ff7a5c}.vh-score .o b{color:#86a4ff}
+.vh-score i{display:none}
+.vh-hist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.vh-hist li{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 8px;border-radius:8px;background:#ffffff10}
+.vh-hist li b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* versão 2D, para aparelho sem WebGL */
+.vh-flat{position:absolute;inset:9%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4%;padding:4%;background:#26292e;border-radius:22px;box-shadow:0 12px 0 #1c1e22,0 24px 40px #0008;transform:perspective(900px) rotateX(14deg)}
+.vh-c{all:unset;position:relative;border-radius:16px;background:linear-gradient(#767c86,#5f646d);box-shadow:0 6px 0 #3b3f46,inset 0 2px 0 #ffffff30;display:grid;place-items:center;transition:transform .15s,filter .2s}
+.vh-c.can{cursor:pointer}
+.vh-c.can:hover{transform:translateY(-4px);filter:brightness(1.12)}
+.vh-c:focus-visible{outline:3px solid #4a78ff;outline-offset:3px}
+.vh-m{width:72%;height:72%;fill:none;stroke-linecap:round;stroke-width:6.5;filter:drop-shadow(0 4px 0 #0005)}
+.vh-m.x{stroke:#ff5a36}.vh-m.o{stroke:#4a78ff}
+.vh-c.hop .vh-m{opacity:.35}
+.vh-c.drop .vh-m{animation:vh-drop .45s cubic-bezier(.3,1.6,.5,1) both}
+.vh-c.win{background:linear-gradient(#fff1a8,#e2cf69);animation:vh-bob .7s ease-in-out infinite alternate}
+.vh-c.dim .vh-m{filter:grayscale(1) opacity(.45)}
+@keyframes vh-drop{0%{transform:translateY(-60%) scale(1.5);opacity:0}100%{transform:none;opacity:1}}
+@keyframes vh-bob{to{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.vh-c.drop .vh-m,.vh-c.win{animation:none}}
+@media (max-width:760px){.du-velha .du-list{max-height:none;background:none;padding:0}.du-velha .vh-tip{display:none}}

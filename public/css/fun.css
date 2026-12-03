@@ -283,3 +283,9 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tile-go .go-mini i{border-radius:50%;margin:2px}
 .tile-go .go-mini i.b{background:radial-gradient(circle at 35% 30%,#666,#111 55%,#000)}
 .tile-go .go-mini i.w{background:radial-gradient(circle at 35% 30%,#fff,#e4e2da 60%,#b9b5a8)}
+.tile-velha{background:radial-gradient(90% 70% at 0% 0%,#5b616b,#26292e 70%)}
+.tile-velha .vh-mini{display:grid;grid-template-columns:repeat(3,20px);grid-template-rows:repeat(3,20px);gap:3px;padding:5px;border-radius:9px;background:#1c1e22;transform:perspective(200px) rotateX(24deg) rotate(-6deg);box-shadow:0 5px 0 #111}
+.tile-velha .vh-mini i{position:relative;border-radius:5px;background:linear-gradient(#7a808a,#5f646d)}
+.tile-velha .vh-mini i.x::before,.tile-velha .vh-mini i.x::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:#ff5a36;transform:rotate(45deg)}
+.tile-velha .vh-mini i.x::after{transform:rotate(-45deg)}
+.tile-velha .vh-mini i.o::before{content:"";position:absolute;inset:4px;border-radius:50%;border:3.5px solid #4a78ff}
