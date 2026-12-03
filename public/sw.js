@@ -20,13 +20,13 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
   const fonts = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  const lib = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com)$/.test(url.hostname);
+  const lib = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)$/.test(url.hostname);
   if (!same && !fonts && !lib) return;
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(res => put('/', res.clone()) && res).catch(() => caches.match('/')));
     return;
   }
-  if (fonts || lib || url.pathname.startsWith('/img/')) {
+  if (fonts || lib || url.pathname.startsWith('/img/') || url.pathname.startsWith('/vendor/')) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => put(req, res.clone()) && res)));
     return;
   }

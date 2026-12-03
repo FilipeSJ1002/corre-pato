@@ -18,6 +18,9 @@ import * as misterioView from './misterio-view.js';
 import * as cidadeView from './cidade-view.js';
 import * as navalView from './naval-view.js';
 import * as ludoView from './ludo-view.js';
+import * as xadrezView from './xadrez-view.js';
+import * as damasView from './damas-view.js';
+import * as goView from './go-view.js';
 import { toon } from './toons.js';
 import { LOOKS, lookOf, cleanLook } from '../lib/cast.js';
 import { openEditor } from './editor.js';
@@ -26,9 +29,9 @@ import { createVoice } from './voice.js';
 import { nightHtml } from './night.js';
 import { music } from './music.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView, palito: palitoView, caxeta: caxetaView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla', palito: 'Palito Fúria', caxeta: 'Caxeta' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis', rabisco: 'rabisco do pato', stop: 'stop', duvido: 'duvido', domino: 'dominó', palito: 'palito fúria', caxeta: 'caxeta' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView, palito: palitoView, caxeta: caxetaView, xadrez: xadrezView, damas: damasView, go: goView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla', palito: 'Palito Fúria', caxeta: 'Caxeta', xadrez: 'Xadrez', damas: 'Damas', go: 'Go' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis', rabisco: 'rabisco do pato', stop: 'stop', duvido: 'duvido', domino: 'dominó', palito: 'palito fúria', caxeta: 'caxeta', xadrez: 'xadrez', damas: 'damas', go: 'go' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
@@ -284,9 +287,13 @@ const OPTS = {
   domino: [['target', 'Partida até', [[3, '3 pontos'], [6, '6 pontos'], [10, '10 pontos']]]],
   palito: [['size', 'Jogadores', [[2, '2'], [4, '4'], [6, '6'], [8, '8']]], ['tries', 'Tentativas', [[1, '1'], [2, '2 (vale a melhor)'], [3, '3 (vale a melhor)']]]],
   caxeta: [['size', 'Jogadores', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]], ['pts', 'Pontos de cada um', [[3, '3 (rápido)'], [5, '5'], [10, '10 (clássico)']]]],
+  xadrez: [['lv', 'Força do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
+  damas: [['lv', 'Força do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
+  go: [['size', 'Tabuleiro', [[9, '9×9 (rápido)'], [13, '13×13']]], ['lv', 'Força do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
   maumau: [['target', 'Vence quem ganhar', [[1, '1 rodada'], [3, '3 rodadas'], [5, '5 rodadas']]]],
 };
 const TIMER = ['timer', 'Tempo por jogada', [[20, '20s'], [45, '45s'], [90, '90s'], [0, 'Sem limite']]];
+const DUEL = new Set(['xadrez', 'damas', 'go']);
 
 function renderLobby(v) {
   const host = v.host;
@@ -337,6 +344,9 @@ function renderLobby(v) {
     : v.game === 'domino' ? `<p class="hint" style="margin:0 0 14px">Dois contra dois, parceiros frente a frente, 7 peças pra cada e sem monte. Na primeira mão abre quem tem a carroça de sena [6|6]. Não tem peça que encaixa? Passa. Bateu? Simples vale 1, carroça 2, lá e lô 3 e cruzada 4. Trancou? Ganha 1 a dupla com menos pintas na mão (empate: a próxima vale dobrado).</p>`
     : v.game === 'palito' ? `<p class="hint" style="margin:0 0 14px">Briga de bonecos de palito desenhada a nanquim: atravesse a cidade onda por onda, pegue armas, cumpra missões e encare o chefe Lâmina. Todo mundo joga ao mesmo tempo, cada um no seu aparelho, e ganha quem fizer mais pontos (vale a melhor tentativa). Celular: joystick na esquerda e botão de bater na direita. Computador: setas ou WASD e Espaço.</p>`
     : v.game === 'caxeta' ? `<p class="hint" style="margin:0 0 14px">Dois baralhos e 9 cartas pra cada. A vira define o curinga (o valor seguinte). Na sua vez, compre do monte ou pegue a do lixo e descarte uma. Forme trincas (mesmo valor, naipes diferentes) e sequências (mesmo naipe, em ordem; o Ás vale antes do 2 ou depois do Rei), com no máximo um curinga por jogo. Bateu quando todas as cartas formam jogos: quem não bateu perde 1 ponto, ou 2 se a batida for limpa, sem curinga. Zerou, tá fora!</p>`
+    : v.game === 'xadrez' ? `<p class="hint" style="margin:0 0 14px">Xadrez de verdade, com roque, en passant, promoção e empates. As cores são sorteadas e trocam na revanche. Toque numa peça para ver os lances (ou arraste) e jogue contra um amigo ou contra o bot. Pode propor empate ou desistir a qualquer hora.</p>`
+    : v.game === 'damas' ? `<p class="hint" style="margin:0 0 14px">Damas na regra brasileira: as brancas começam, a pedra anda uma casa pra frente e come pra frente e pra trás. Comer é obrigatório, e tem que comer o maior número de peças possível. Chegou na última fileira? Vira dama, que anda e come de longe. Ganha quem tomar todas as peças ou deixar o outro sem jogada.</p>`
+    : v.game === 'go' ? `<p class="hint" style="margin:0 0 14px">O jogo de cercar do Japão. Cada um põe uma pedra por vez num cruzamento; pedra ou grupo sem liberdade (sem cruzamento vazio do lado) é capturado. Quando os dois passarem, conta pedras + território cercado. As pretas começam e as brancas ganham 6,5 de komi.</p>`
     : v.game === 'maumau' ? `<p class="hint" style="margin:0 0 14px">Descarte por naipe ou valor. 8 é curinga, 2 faz o próximo comprar 2 (acumula), Dama pula e Ás inverte. Ficou com 1 carta? Grite MAU-MAU! — se esquecer e alguém pegar, compra 2.</p>`
     : `<p class="hint" style="margin:0 0 14px">De 2 a 6 na mesa. Quem fica sem fichas sai; ganha quem limpar a mesa.</p>`;
   $('rules').innerHTML = intro + opts.map(([k, label, list]) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}">

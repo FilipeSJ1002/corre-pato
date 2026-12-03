@@ -11,6 +11,9 @@ import * as STP from '../public/lib/stop.js';
 import * as DOM from '../public/lib/domino.js';
 import * as PAL from '../public/lib/palito.js';
 import * as CX from '../public/lib/caxeta.js';
+import * as XZ from '../public/lib/xadrez.js';
+import * as DM from '../public/lib/damas.js';
+import * as GO from '../public/lib/go.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -674,7 +677,7 @@ check('placar da noite: soma partidas, troca de jogo no lobby e prêmios', () =>
   // trocar de jogo: só no lobby e só o anfitrião
   assert.throws(() => handle(room, { op: 'game', pid, token, game: 'domino' }, now), /começou/);
   handle(room, { op: 'lobby', pid, token }, now);
-  assert.throws(() => handle(room, { op: 'game', pid, token, game: 'xadrez' }, now), /indisponível/);
+  assert.throws(() => handle(room, { op: 'game', pid, token, game: 'pebolim' }, now), /indisponível/);
   handle(room, { op: 'game', pid, token, game: 'domino' }, now);
   assert.equal(room.game, 'domino'); assert.equal(room.seats.length, 4);
   assert.equal(room.seats[0].pid, pid, 'anfitrião continua sentado');
@@ -893,6 +896,77 @@ check('caxeta: validações, lixo, tempo esgotado e jogar no automático', () =>
     assert.ok(g.turns > before || g.phase === 'show', 'descartou sozinho');
     assert.ok(room.players[pid].afk, 'dois tempos esgotados = ausente');
   }
+});
+
+// ---------- jogos de tabuleiro 1 contra 1 ----------
+check('xadrez: perft (geração de lances) confere com os números conhecidos', () => {
+  assert.equal(XZ.perft(XZ.fromFEN(XZ.START), 3), 8902);
+  assert.equal(XZ.perft(XZ.fromFEN('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1'), 2), 2039);
+  assert.equal(XZ.perft(XZ.fromFEN('8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1'), 3), 2812);
+  const p = XZ.fromFEN('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1');
+  assert.equal(XZ.san(p, XZ.bestMove(p, 'm')), 'Ta8#');
+});
+const duelStep = mod => (room, v, send) => {
+  const g = v.g;
+  if (!g || !g.can) return;
+  if (mod === 'xadrez' && g.can.move) { const ms = XZ.legalMoves(g.pos); const m = ms[Math.random() * ms.length | 0]; send({ t: 'move', f: m.f, to: m.t, pr: 'Q' }); }
+  if (mod === 'damas' && g.can.move) { const ms = DM.legalMoves(g.pos); const m = ms[Math.random() * ms.length | 0]; send({ t: 'move', f: m.f, path: m.path }); }
+  if (mod === 'go') {
+    if (g.can.play) { const pts = GO.legalPoints(g.pos).filter(i => !GO.isEye(g.pos, i, g.pos.turn)); send(pts.length && Math.random() < 0.97 ? { t: 'play', i: pts[Math.random() * pts.length | 0] } : { t: 'pass' }); }
+    else if (g.can.score && !g.agree[v.me.seat]) send({ t: 'agree' });
+  }
+};
+for (const game of ['xadrez', 'damas', 'go']) {
+  check(`${game}: partidas inteiras contra o bot terminam com vencedor ou empate`, () => {
+    const ends = {};
+    for (let k = 0; k < 3; k++) {
+      const room = simGeneric(game, { bots: 1, settings: { lv: 'f' }, onStep: duelStep(game), maxSteps: 3000 });
+      assert.equal(room.status, 'ended', 'partida não terminou');
+      const g = room.g;
+      assert.ok(g.draw || (g.winner === 0 || g.winner === 1), 'sem resultado');
+      ends[g.result] = (ends[g.result] || 0) + 1;
+    }
+    console.log('     ', JSON.stringify(ends));
+  });
+}
+check('xadrez/damas/go: vez, desistência, empate combinado e cores trocam na revanche', () => {
+  const now = 50_000_000;
+  const { room, pid, token } = createRoom({ code: 'DUEL', game: 'xadrez', name: 'Ana', offline: false, now });
+  const r = handle(room, { op: 'join', name: 'Bia' }, now), b = r.res;
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g, white = g.white;
+  const actAs = (seat, a) => handle(room, { op: 'act', ...(seat === 0 ? { pid, token } : { pid: b.pid, token: b.token }), a }, now);
+  assert.throws(() => actAs(1 - white, { t: 'move', f: 52, to: 36 }), /vez/);
+  assert.throws(() => actAs(white, { t: 'move', f: 52, to: 28 }), /inválido/);
+  actAs(white, { t: 'move', f: 52, to: 36 });
+  actAs(1 - white, { t: 'offer' });
+  assert.equal(room.g.offer, 1 - white);
+  actAs(white, { t: 'accept' });
+  assert.equal(room.status, 'ended'); assert.ok(room.g.draw);
+  assert.equal(room.night.games[0].win[0], 'Empate');
+  handle(room, { op: 'restart', pid, token }, now);
+  assert.equal(room.g.white, 1 - white, 'cores trocam na revanche');
+  actAs(0, { t: 'resign' });
+  assert.equal(room.g.winner, 1);
+  // Go: dois passes levam à contagem; tocar num grupo marca como morto; os dois confirmam
+  const R2 = createRoom({ code: 'GOGO', game: 'go', name: 'Ana', offline: false, now });
+  const b2 = handle(R2.room, { op: 'join', name: 'Bia' }, now).res;
+  handle(R2.room, { op: 'start', pid: R2.pid, token: R2.token }, now);
+  const G2 = R2.room.g, as = s => (s === 0 ? { pid: R2.pid, token: R2.token } : { pid: b2.pid, token: b2.token });
+  const blackSeat = G2.black;
+  handle(R2.room, { op: 'act', ...as(blackSeat), a: { t: 'play', i: 40 } }, now);
+  assert.throws(() => handle(R2.room, { op: 'act', ...as(1 - blackSeat), a: { t: 'play', i: 40 } }, now), /Não pode/);
+  handle(R2.room, { op: 'act', ...as(1 - blackSeat), a: { t: 'play', i: 0 } }, now);
+  handle(R2.room, { op: 'act', ...as(blackSeat), a: { t: 'pass' } }, now);
+  handle(R2.room, { op: 'act', ...as(1 - blackSeat), a: { t: 'pass' } }, now);
+  assert.equal(G2.phase, 'score');
+  const deadBefore = G2.dead.includes(0);
+  handle(R2.room, { op: 'act', ...as(0), a: { t: 'toggle', i: 0 } }, now);
+  assert.equal(G2.dead.includes(0), !deadBefore);
+  handle(R2.room, { op: 'act', ...as(0), a: { t: 'agree' } }, now);
+  handle(R2.room, { op: 'act', ...as(1), a: { t: 'agree' } }, now);
+  assert.equal(R2.room.status, 'ended');
+  assert.ok(R2.room.g.winner === 0 || R2.room.g.winner === 1);
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

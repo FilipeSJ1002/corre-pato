@@ -16,10 +16,13 @@ import * as misterio from './misterio.js';
 import * as cidade from './cidade.js';
 import * as naval from './naval.js';
 import * as ludo from './ludo.js';
+import * as xadrez from './xadrez.js';
+import * as damas from './damas.js';
+import * as go from './go.js';
 import { rid, cleanName, isAuto, seatName, fail, STALE_MS } from './util.js';
 import { THROWABLES, CAST, cleanAv, say as castSay } from './cast.js';
 
-export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata, rabisco, stop, duvido, domino, palito, caxeta };
+export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata, rabisco, stop, duvido, domino, palito, caxeta, xadrez, damas, go };
 export const REACTIONS = ['👏', '😂', '😱', '😡', '🤔', '🔥'];
 const MAX_PEOPLE = 16;
 
@@ -31,7 +34,7 @@ export function createRoom({ code, game, name, av, offline = false, now = Date.n
   const Game = GAMES[game];
   if (!Game) fail('Jogo indisponível');
   const pid = rid(6), token = rid(12);
-  const settings = { ...Game.defaults, timer: offline ? 0 : 45 };
+  const settings = { ...Game.defaults, timer: offline ? 0 : (Game.defaults.timer ?? 45) };
   const room = {
     code, game, offline, created: now, ver: 1, status: 'lobby', hostId: pid, settings,
     players: { [pid]: { name: cleanName(name), av: cleanAv(av), token, lastSeen: now, strikes: 0, afk: false } },
@@ -335,6 +338,17 @@ function noteEnd(room, now) {
   const g = room.g;
   if (room.status !== 'ended' || !g || g._night) return;
   g._night = true;
+  if (g.draw) { // empate: cada um leva 1 ponto
+    room.seats.forEach((s, i) => {
+      if (!s) return;
+      const p = nightOf(room, seatKey(room, i), seatName(room, i).replace(/ 🤖$/, ''));
+      if (p.bot) p.ch = s.ch || null;
+      p.games++; p.pts += 1;
+    });
+    room.night.games.unshift({ game: room.game, at: now, win: ['Empate'] });
+    room.night.games.length = Math.min(room.night.games.length, 12);
+    return;
+  }
   const { order, nWin } = podium(room), team = nWin > 1, solo = !team && order.length >= 3;
   order.forEach((i, pos) => {
     const p = nightOf(room, seatKey(room, i), seatName(room, i).replace(/ 🤖$/, ''));
