@@ -299,4 +299,13 @@ body[data-cam="3d"] .say,body[data-cam="3d"] .tr .bub{transform:translateX(-50%)
 .tile-basquete .bq-mini .board::after{content:"";position:absolute;left:13px;bottom:4px;width:14px;height:10px;border:2px solid #d62839}
 .tile-basquete .bq-mini .rim{position:absolute;left:22px;top:28px;width:26px;height:6px;border-radius:50%;border:3px solid #ff4a1c}
 .tile-basquete .bq-mini .ball{position:absolute;left:4px;bottom:0;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffa45c,#e8641c 60%,#b44a10);box-shadow:inset 0 0 0 1.5px #1b1006;animation:bqTile 1.8s ease-in-out infinite}
+/* tile dos pênaltis */
+.tile-penaltis{background:radial-gradient(90% 70% at 0% 0%,#1f7a3a,#0f2a1a 70%)}
+.tile-penaltis .pk-mini{position:relative;width:74px;height:62px}
+.tile-penaltis .pk-mini .goal{position:absolute;left:4px;top:4px;width:64px;height:30px;border:4px solid #f4f6f8;border-bottom:0;border-radius:3px 3px 0 0;background:repeating-linear-gradient(90deg,#ffffff30 0 1px,transparent 1px 6px),repeating-linear-gradient(0deg,#ffffff30 0 1px,transparent 1px 6px)}
+.tile-penaltis .pk-mini .duck{position:absolute;left:26px;top:12px;font-size:20px;font-style:normal;animation:pkDuck 1.6s ease-in-out infinite}
+.tile-penaltis .pk-mini .ball{position:absolute;left:30px;bottom:0;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#1b1b22 0 3px,transparent 3.5px),#f7f7f2;box-shadow:inset 0 0 0 1.5px #1b1b22;animation:pkBall 1.6s ease-in infinite}
+@keyframes pkDuck{0%,40%{transform:none}70%,100%{transform:translate(-14px,4px) rotate(-60deg)}}
+@keyframes pkBall{0%,35%{transform:none}75%,100%{transform:translate(24px,-36px) scale(.6)}}
+@media (prefers-reduced-motion:reduce){.tile-penaltis .pk-mini .duck,.tile-penaltis .pk-mini .ball{animation:none}}
 @keyframes bqTile{0%,100%{transform:translate(0,0)}50%{transform:translate(20px,-30px) rotate(200deg)}}

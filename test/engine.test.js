@@ -15,6 +15,7 @@ import * as XZ from '../public/lib/xadrez.js';
 import * as FC from '../public/lib/forca.js';
 import * as VH from '../public/lib/velha.js';
 import * as BQ from '../public/lib/basquete.js';
+import * as PK from '../public/lib/penaltis.js';
 import * as DM from '../public/lib/damas.js';
 import * as GO from '../public/lib/go.js';
 import assert from 'node:assert/strict';
@@ -1142,6 +1143,100 @@ check('basquete: anfitrião valida o arremesso; empate vai pra prorrogação e d
   // revanche guarda a série
   handle(room, { op: 'restart', pid, token }, now);
   assert.deepEqual(room.g.series, [0, 0]);
+});
+
+// ---------- Pênaltis 3D ----------
+const penaltisStep = (room, v, send) => {
+  const R = room.g, g = v.g, me = v.me.seat;
+  // a escolha do outro nunca aparece antes da bola sair
+  if (g.phase === 'aim') { assert.equal(g.kicks.length, R.kicks.length); const other = 1 - me; if (R.pick[other]) assert.notDeepEqual(g.mine, R.pick[other]); }
+  if (Math.random() < 0.5) return;
+  if (g.can.kick) send({ t: 'kick', x: Math.random() * 2.4 - 1.2, y: Math.random() * 1.2, p: Math.random() });
+  if (g.can.dive) send({ t: 'dive', x: Math.random() * 2 - 1, y: Math.random() });
+};
+check('pênaltis: chance de gol realista e goleiro que adivinha o canto ajuda', () => {
+  let goals = 0, saves = 0;
+  for (let i = 0; i < 3000; i++) { const k = PK.botKick('m', []), j = PK.judge(PK.strikeBall(k.aim, k.p), PK.botDive('m', []), k.p); if (j.res === 'goal') goals++; if (j.res === 'save') saves++; }
+  assert.ok(goals > 3000 * 0.6 && goals < 3000 * 0.9, `gols ${goals}`);
+  assert.ok(saves > 3000 * 0.1, `defesas ${saves}`);
+  const still = { aim: { x: -0.8, y: 0.2 }, p: 0.7 };
+  let right = 0, wrong = 0;
+  for (let i = 0; i < 500; i++) { const b = PK.strikeBall(still.aim, still.p); if (PK.judge(b, { x: -0.75, y: 0.25 }, 0.7).res === 'save') right++; if (PK.judge(b, { x: 0.75, y: 0.25 }, 0.7).res === 'save') wrong++; }
+  assert.ok(right > 400 && wrong < 25, `certo ${right} errado ${wrong}`);
+  assert.equal(PK.judge({ x: 0, y: 3.4 }, null, 1).res, 'out');
+  assert.equal(PK.judge({ x: 3.7, y: 1 }, null, 0.7).res, 'post');
+  assert.ok(PK.flightMs(0.9) < PK.flightMs(0.3), 'chute forte chega antes');
+});
+check('pênaltis: partidas contra bot e entre 2 humanos online terminam com placar e revezamento certos', () => {
+  const rooms = [];
+  for (const lv of ['f', 'm', 'd']) for (const kicks of [3, 5]) rooms.push(simGeneric('penaltis', { bots: 1, settings: { lv, kicks }, onStep: penaltisStep }));
+  for (let k = 0; k < 6; k++) rooms.push(simGeneric('penaltis', { humans: 2, bots: 0, offline: false, settings: { kicks: 5 }, onStep: penaltisStep }));
+  for (const room of rooms) {
+    const g = room.g, N = room.settings.kicks;
+    assert.equal(room.status, 'ended');
+    g.kicks.forEach((k, i) => { assert.equal(k.n, i); assert.equal(k.s, (g.first + i) % 2, 'batedor fora da vez'); assert.equal(k.kp, 1 - k.s); });
+    const goals = [0, 1].map(s => g.kicks.filter(k => k.s === s && k.res === 'goal').length);
+    assert.deepEqual(goals, g.goals);
+    assert.ok(Math.abs(g.taken[0] - g.taken[1]) <= 1);
+    if (g.draw) assert.equal(goals[0], goals[1]);
+    else {
+      assert.ok(goals[g.winner] > goals[1 - g.winner]);
+      if (!g.sudden) { const l = 1 - g.winner; assert.ok(goals[l] + (N - g.taken[l]) < goals[g.winner], 'acabou antes da hora'); }
+      else assert.equal(g.taken[0], g.taken[1], 'morte súbita termina com o mesmo número de cobranças');
+    }
+  }
+});
+check('pênaltis: vez de cada um, escolha escondida, morte súbita e fim antecipado', () => {
+  let now = 90_000_000;
+  const { room, pid, token } = createRoom({ code: 'PENA', game: 'penaltis', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'settings', pid, token, settings: { kicks: 3 } }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g, who = s => (s === 0 ? { pid, token } : { pid: b.pid, token: b.token });
+  const act = (s, a) => handle(room, { op: 'act', ...who(s), a }, now);
+  const view = s => viewFor(room, who(s).pid, now).g;
+  assert.throws(() => act(0, { t: 'dive', x: 0, y: 0 }), /próxima/);
+  now = g.nextAt; tick(room, now);
+  assert.equal(g.phase, 'aim');
+  const goal = () => { const kk = (g.first + g.n) % 2; act(kk, { t: 'kick', x: 0, y: 0.5, p: 0.7 }); act(1 - kk, { t: 'dive', x: 1, y: 0.1 }); now = g.showUntil; tick(room, now); };
+  const miss = () => { const kk = (g.first + g.n) % 2; act(kk, { t: 'kick', x: 0, y: 1.4, p: 1 }); act(1 - kk, { t: 'dive', x: 0, y: 0.5 }); now = g.showUntil; tick(room, now); };
+  const kk = (g.first + g.n) % 2;
+  assert.throws(() => act(1 - kk, { t: 'kick', x: 0, y: 0.5, p: 0.7 }), /goleiro/);
+  assert.throws(() => act(kk, { t: 'dive', x: 0, y: 0.5 }), /bate/);
+  assert.throws(() => act(kk, { t: 'kick', x: 'a', y: 0.5, p: 0.7 }), /inválida/);
+  act(kk, { t: 'kick', x: -0.8, y: 0.2, p: 0.7 });
+  assert.throws(() => act(kk, { t: 'kick', x: 0, y: 0.5, p: 0.7 }), /já escolheu/);
+  const kv = view(1 - kk);
+  assert.equal(kv.mine, null); assert.deepEqual(kv.locked, [true, true].map((x, i) => i === kk)); assert.equal(kv.kicks.length, 0);
+  assert.equal(JSON.stringify(kv).includes('-0.8'), false, 'vazou a mira pro goleiro');
+  act(1 - kk, { t: 'dive', x: 1, y: 0.1 });
+  assert.equal(g.phase, 'show'); assert.equal(g.kicks.length, 1);
+  now = g.showUntil; tick(room, now);
+  // 3 pra cada, todos gol → morte súbita
+  for (let i = 1; i < 6; i++) goal();
+  assert.equal(g.sudden, true); assert.equal(room.status, 'playing');
+  goal(); miss();
+  assert.equal(room.status, 'ended'); assert.equal(g.winner, g.first); assert.deepEqual(g.goals.map(x => x).sort(), [3, 4]);
+  // revanche: fim antecipado (2 gols contra 2 erros em 3 cobranças)
+  handle(room, { op: 'restart', pid, token }, now);
+  const h = room.g; now = h.nextAt; tick(room, now);
+  const order = [() => { const k = (h.first + h.n) % 2; act(k, { t: 'kick', x: 0, y: 0.5, p: 0.7 }); act(1 - k, { t: 'dive', x: 1, y: 0.1 }); now = h.showUntil; tick(room, now); },
+    () => { const k = (h.first + h.n) % 2; act(k, { t: 'kick', x: 0, y: 1.4, p: 1 }); act(1 - k, { t: 'dive', x: 0, y: 0.5 }); now = h.showUntil; tick(room, now); }];
+  order[0](); order[1](); order[0](); order[1]();
+  assert.equal(room.status, 'ended', 'acaba quando o outro não alcança mais'); assert.equal(h.taken[0] + h.taken[1], 4);
+  assert.equal(h.winner, h.first); assert.deepEqual(h.series.reduce((a, x) => a + x, 0), 2);
+});
+check('pênaltis: tempo estourado escolhe no automático e conta falta', () => {
+  let now = 95_000_000;
+  const { room, pid, token } = createRoom({ code: 'PENB', game: 'penaltis', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g;
+  now = g.nextAt; tick(room, now);
+  for (const x of [pid, b.pid]) handle(room, { op: 'sync', pid: x, token: x === pid ? token : b.token, touch: true }, g.deadline - 100);
+  now = g.deadline; tick(room, now);
+  assert.equal(g.phase, 'show'); assert.equal(g.kicks.length, 1);
+  assert.ok(Object.values(room.players).every(p => p.strikes === 1));
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

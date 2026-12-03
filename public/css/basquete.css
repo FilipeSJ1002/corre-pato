@@ -19,7 +19,7 @@
 .bq-card.opp .bq-dots{justify-content:flex-end}
 .bq-dots i{width:8px;height:8px;border-radius:50%;background:#ff6b6b99}
 .bq-dots i.in{background:#7fe08a}
-.bq-n{font:400 34px/1 Limelight,serif;color:#ffd35c;min-width:1.2em;text-align:center;text-shadow:0 3px 0 #0008}
+.bq-n{font:400 36px/1 'Lilita One',sans-serif;color:#ffd35c;min-width:1.2em;text-align:center;text-shadow:0 3px 0 #0008}
 .bq-n.bump{animation:bq-bump .45s cubic-bezier(.3,1.8,.5,1)}
 @keyframes bq-bump{40%{transform:scale(1.6) rotate(-8deg)}}
 .bq-clock{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 14px;border-radius:14px;background:#000c;border:2px solid #ffffff22;color:#ff4a4a;font:700 30px/1 'Courier New',monospace;letter-spacing:2px;text-shadow:0 0 10px #ff3030aa;min-width:104px}
