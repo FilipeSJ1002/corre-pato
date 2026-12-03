@@ -6,10 +6,10 @@
 import { handle, tick, nextAt, viewFor } from '../lib/rooms.js';
 import { STALE_MS } from '../lib/util.js';
 
-const PREFIX = 'correpato-v1-';
+export const PREFIX = 'correpato-v1-';
 export const peerId = code => PREFIX + code.toLowerCase();
 
-function peerOptions() {
+export function peerOptions() {
   const p = new URLSearchParams(location.search).get('peer'); // ?peer=localhost:9000 para testes
   if (!p) return { debug: 0 };
   const [host, port] = p.split(':');

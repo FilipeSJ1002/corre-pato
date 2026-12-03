@@ -20,6 +20,13 @@ Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de 
 | **Stop! (Adedonha)** | letra sorteada, categorias, STOP! e conferência com voto 👎; 10 se só você pensou, 5 se repetiu · 2 a 10 |
 | **Rabisco do Pato** | desenha e adivinha: escolha a palavra, desenhe, e os outros chutam no chat; bots desenham também · 2 a 10 |
 | **Palito Fúria** | briga de palito em ondas, com armas, missões e chefe. Na sala vira desafio: cada um luta no seu aparelho, tem 1 a 3 tentativas e vale a melhor pontuação; dá pra treinar sem valer · 1 a 8 |
+| **Xadrez** | regras completas (roque, en passant, promoção, afogamento), relógio e bot em 3 níveis · 1 contra 1 |
+| **Damas** | regra brasileira: captura obrigatória, a maior captura manda, dama voadora · 1 contra 1 |
+| **Go** | tabuleiro 9×9 ou 13×13, ko, contagem por área e komi · 1 contra 1 |
+| **Jogo da Velha 3D** | o jogo do colega: tabuleiro 3D que gira, série de melhor de 1, 3 ou 5 · 1 contra 1 |
+| **Forca: Campanha** | o jogo do colega: 10 ou 25 fases com palavras cada vez maiores, vidas divididas, sozinho ou em turma · 1 a 4 |
+| **Arremesso 3D** | quadra de rua 3D: cada um com a sua cesta e a sua bola, arraste pra arremessar; quem fizer mais no tempo ganha, com prorrogação · 1 contra 1 |
+| **Pênaltis 3D** | um bate e o outro defende (um pato goleiro!), trocando a cada cobrança; mira + medidor de força contra o pulo escondido do goleiro; 3 ou 5 pra cada e morte súbita · 1 contra 1 |
 
 Pra deixar tudo mais engraçado:
 - **Turma de personagens** desenhados (Dona Neide, Zé Blefe, Tio do Pavê, Bia Fichinha…) com expressões e bordões; você escolhe o seu no menu.
@@ -34,6 +41,7 @@ Pra deixar tudo mais engraçado:
 - **App instalável (PWA)**: botão *Instalar o app* no menu (no iPhone: Compartilhar → Adicionar à Tela de Início). Instalado, abre em tela cheia e **joga contra bots mesmo sem internet**.
 
 - **Menu**: escolhe o jogo, o apelido, e cria sala, joga contra bots ou entra com código.
+- **Partida rápida** ⚡ (jogos 1 contra 1: Arremesso, Pênaltis, Xadrez, Damas, Go e Velha): acha alguém aleatório jogando o mesmo jogo agora e a partida começa sozinha. Se ninguém aparecer, dá pra jogar contra um bot.
 - **Salas com código**: 4 letras + link de convite (copiar ou mandar no WhatsApp).
 - **Bots**: o anfitrião completa a mesa com bots, um por um ou tudo de uma vez.
 - **Quem sai ou some** (fechou a aba, ficou sem sinal, estourou o tempo duas vezes) vira piloto automático até voltar; quem recarrega a página volta para o mesmo lugar.
@@ -44,6 +52,11 @@ Pra deixar tudo mais engraçado:
 Quem cria a sala vira a mesa: o navegador do anfitrião roda as regras, os bots e o baralho, e manda para cada
 jogador **só o que ele pode ver** (as cartas dos outros nunca saem da aba do anfitrião). A conexão entre os
 navegadores é WebRTC via [PeerJS](https://peerjs.com) (servidor público de convites + TURN público deles).
+
+A **partida rápida** também não usa banco: cada jogo tem 3 "postos de espera" (IDs fixos no servidor de
+convites). Quem chega tenta pegar o posto 0; se conseguir, ninguém estava esperando e ele abre a sala e fica no
+posto. Se o posto já tem dono, liga pra ele e recebe o código da sala. Quem espera num posto mais alto confere os
+mais baixos de tempos em tempos, pra fila não se partir (`public/js/quick.js`).
 
 Consequências:
 - O anfitrião precisa deixar a aba aberta. Se ele recarregar, a sala reabre sozinha (o estado fica salvo no
@@ -65,6 +78,9 @@ public/
   sw.js                 service worker (cache para jogar offline)
   js/app.js             navegação, lobby, sessões
   js/net.js             anfitrião / convidado (PeerJS) e modo offline
+  js/quick.js           partida rápida: postos de espera pra achar adversário aleatório
+  js/three.js           carrega o Three.js (3D de verdade) e testa se o aparelho aguenta
+  js/duel.js            moldura dos jogos 1 contra 1 (relógio, empate, desistência)
   js/poker-view.js      tela do poker
   js/truco-view.js      tela do truco (caras, sons, voz, efeitos)
   js/palpite-view.js    tela da Fodinha
@@ -81,6 +97,13 @@ public/
   js/stop-view.js       tela do Stop! (folha de caderno e conferência)
   js/palito-view.js     tela do Palito Fúria (placar do desafio e tela cheia)
   js/palito-game.js     o jogo do Palito Fúria (canvas, controles de toque e teclado)
+  js/xadrez-view.js     tela do Xadrez
+  js/damas-view.js      tela das Damas
+  js/go-view.js         tela do Go
+  js/velha-view.js      tela do Jogo da Velha 3D (Three.js, com modo simples sem 3D)
+  js/forca-view.js      tela da Forca: Campanha (lousa, boneco em SVG e teclado)
+  js/basquete-view.js   tela do Arremesso 3D (quadra de rua, arraste pra arremessar)
+  js/penaltis-view.js   tela dos Pênaltis 3D (estádio, pato goleiro, mira e medidor de força)
   js/table.js           peças comuns das mesas de desenho
   js/fun.js             arremessos, balões com voz, câmera e 3D
   js/toons.js           gerador das caras (SVG)
@@ -105,6 +128,15 @@ public/
   lib/rabisco.js        regras, palavras e rabiscos dos bots do Rabisco do Pato
   lib/stop.js           regras, categorias e banco de palavras dos bots do Stop!
   lib/palito.js         desafio de pontos do Palito Fúria (tentativas, placar ao vivo e bots)
+  lib/duelcore.js       vez, relógio, empate e desistência dos jogos 1 contra 1
+  lib/xadrez.js         regras + bot do Xadrez
+  lib/damas.js          regras (brasileira) + bot das Damas
+  lib/go.js             regras, contagem e bot do Go
+  lib/velha.js          série do Jogo da Velha + bot (minimax)
+  lib/forca.js          campanha da Forca (fases, vidas, dicas) + bots
+  lib/forca-words.js    banco de palavras da Forca
+  lib/basquete.js       física determinística do arremesso (o anfitrião valida a cesta) + bots
+  lib/penaltis.js       cobrança, alcance do goleiro, morte súbita + bots batedores e goleiros
 test/                   simulações do motor e testes no navegador
 build.mjs               gera dist/ (minificado) para o deploy
 ```
@@ -126,6 +158,7 @@ npm test             # simula centenas de partidas de todos os jogos (fichas, pl
 npm run e2e          # Playwright: menu, jogos offline, sala online com 2 navegadores (precisa do dev + peer)
 GAMES=magnata,misterio,ludo,naval,cidade node test/e2e-games.mjs   # fumaça dos jogos de tabuleiro/festa
 node test/e2e-social.mjs   # editor, voz (3 navegadores, microfone falso), Rabisco, Stop, Dominó e Caxeta online
+node test/e2e-quick.mjs    # partida rápida: 2 navegadores se acham sozinhos (precisa do dev + peer)
 ```
 
 ## Deploy no Vercel

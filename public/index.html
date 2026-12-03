@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Corre, Pato!</title>
-<meta name="description" content="Poker, truco, fodinha, mau-mau, duvido, caxeta, dominó, Patópolis, Mistério, Ludo, Batalha Naval, Cidade Dorme, Rabisco do Pato, Stop e Palito Fúria com os amigos: crie uma sala, mande o código, ligue a voz e complete a mesa com bots.">
+<meta name="description" content="Poker, truco, fodinha, mau-mau, duvido, caxeta, dominó, xadrez, damas, Go, jogo da velha 3D, forca, Patópolis, Mistério, Ludo, Batalha Naval, Cidade Dorme, Rabisco do Pato, Stop, Palito Fúria, Arremesso 3D e Pênaltis 3D com os amigos ou com alguém aleatório online: crie uma sala, mande o código, ligue a voz e complete a mesa com bots.">
 <meta name="theme-color" content="#06120d">
 <meta property="og:title" content="Corre, Pato! — cartas, tabuleiro e zoeira com os amigos">
 <meta property="og:image" content="/img/icon-512.png">
@@ -168,6 +168,7 @@
     <button class="btn gold" id="create">Criar sala</button>
     <button class="btn line" id="solo">Jogar contra bots</button>
    </div>
+   <button class="btn felt quick-btn" id="quickBtn" hidden>⚡ Partida rápida: alguém aleatório online</button>
    <div class="divider"><span>ou entre numa sala</span></div>
    <form class="row join" id="joinForm">
     <input id="code" class="code-input" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Código da sala">
@@ -181,6 +182,17 @@
   <p><b>Como funciona:</b> quem cria a sala vira a mesa — o navegador dele embaralha, dá as cartas e manda para cada amigo só o que ele pode ver. Por isso, o anfitrião precisa deixar a aba aberta enquanto jogam.</p>
  </footer>
 </main>
+
+<!-- PARTIDA RÁPIDA -->
+<div class="quick" id="quick" hidden role="dialog" aria-modal="true" aria-labelledby="quickTitle">
+ <div class="quick-in">
+  <div class="quick-radar" aria-hidden="true"><i></i><i></i><i></i><span>🦆</span></div>
+  <h2 id="quickTitle">Procurando adversário…</h2>
+  <p id="quickText"></p>
+  <p class="quick-time" id="quickTime">0:00</p>
+  <div class="row center"><button class="btn gold" id="quickBot" hidden>Jogar contra um bot</button><button class="btn line" id="quickCancel">Cancelar</button></div>
+ </div>
+</div>
 
 <!-- LOBBY -->
 <main id="lobby" class="screen lobby" hidden>

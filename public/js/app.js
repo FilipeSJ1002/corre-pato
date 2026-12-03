@@ -2,6 +2,7 @@
 import { createRoom, handle, REACTIONS, GAMES } from '../lib/rooms.js';
 import { newCode, normCode } from '../lib/util.js';
 import { HostSession, GuestSession, store } from './net.js';
+import { QUICK, QuickPost } from './quick.js';
 import { $, esc, toast, confirmDialog, initials, clock } from './ui.js';
 import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
@@ -78,7 +79,8 @@ function attach(s) {
   s.onStatus = netStatus;
   s.onClosed = reason => { toast(reason, 'err'); teardown(); };
 }
-function teardown(keep) {
+function teardown(keep, keepQuick) {
+  if (!keepQuick) quickStop();
   if (session) session.close(keep);
   session = null; view = null;
   voice.update(null);
@@ -112,7 +114,8 @@ async function createOnline(game) {
     }
     setURL(session.code);
     session.changed(true);
-  } catch (e) { toast(e.message, 'err'); }
+    return true;
+  } catch (e) { toast(e.message, 'err'); return false; }
   finally { done(); }
 }
 
@@ -126,9 +129,9 @@ async function resumeHost(saved) {
   catch (e) { toast(e.message, 'err'); teardown(); }
 }
 
-async function joinOnline(code) {
+async function joinOnline(code, quiet) {
   code = normCode(code);
-  if (code.length !== 4) { toast('O código tem 4 letras', 'err'); $('code').focus(); return; }
+  if (code.length !== 4) { toast('O código tem 4 letras', 'err'); $('code').focus(); return false; }
   const done = busy($('join'), 'Entrando…');
   const s = new GuestSession({ code, name: nick(), av: avPayload(), saved: store.get('mv_guest_' + code) });
   s.onView = v => { if (session === s) onView(v); else first = v; };
@@ -139,11 +142,88 @@ async function joinOnline(code) {
     store.set('mv_last_guest', { code, t: Date.now() });
     setURL(code);
     if (first) onView(first);
+    return true;
   } catch (e) {
-    toast(e.message, 'err');
+    if (!quiet) toast(e.message, 'err');
     s.close(true);
+    return false;
   } finally { done(); }
 }
+
+// ---------- partida rápida: alguém aleatório online ----------
+let quick = null;
+const humansSeated = room => room.seats.filter(s => s && !s.bot).length;
+function quickText(title, text) {
+  if (title != null) $('quickTitle').textContent = title;
+  if (text != null) $('quickText').textContent = text;
+}
+function quickTick() {
+  if (!quick) return;
+  const s = Math.floor((Date.now() - quick.t0) / 1000);
+  $('quickTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('quickBot').hidden = s < 15;
+}
+function quickStop() {
+  if (!quick) return;
+  quick.dead = true; quick.post?.close(); clearInterval(quick.clock);
+  quick = null; $('quick').hidden = true;
+}
+// entra numa sala achada; se chegou tarde (sem lugar), sai e devolve false
+async function quickJoin(q, code) {
+  quickText('Achamos alguém!', 'Entrando na sala…');
+  if (!(await joinOnline(code, true))) return false;
+  if (q.dead) return true;
+  if (view && view.me && view.me.seat < 0) { teardown(false, true); return false; }
+  quickStop();
+  toast('Adversário encontrado! A partida já vai começar', 'ok');
+  return true;
+}
+async function quickMatch(game) {
+  if (quick || session) return;
+  const q = quick = { game, t0: Date.now(), dead: false, post: null, promised: 0, room: null };
+  q.clock = setInterval(quickTick, 500); quickTick();
+  $('quick').hidden = false;
+  quickText('Procurando adversário…', `${TITLES[game]} · procurando alguém online jogando agora`);
+  const again = () => { if (!q.dead) { quickStop(); quickMatch(game); } };
+  q.post = new QuickPost(game, () => {
+    if (!q.room) return 'wait'; // pegou o posto e ainda está abrindo a sala
+    if (session !== q.room || q.room.room.status !== 'lobby' || humansSeated(q.room.room) >= 2) return null;
+    if (Date.now() - q.promised < 8000) return null; // já mandou o código pra alguém que está entrando
+    q.promised = Date.now();
+    return q.room.code;
+  }, async better => {
+    // alguém esperava num posto mais baixo: vai pra sala dele
+    if (q.dead || (session === q.room && humansSeated(q.room.room) >= 2)) return;
+    q.post.close();
+    teardown(false, true);
+    if (!(await quickJoin(q, better))) again();
+  });
+  try {
+    const r = await q.post.start();
+    if (q.dead) return;
+    if (r.code) { q.post.close(); if (!(await quickJoin(q, r.code))) again(); return; }
+    // ninguém esperando: abre a sala; o posto já está guardado pra quem vier
+    if (!(await createOnline(game))) { quickStop(); return; }
+    if (q.dead) { teardown(); return; }
+    q.room = session;
+    quickText('Esperando adversário…', `Ninguém na fila agora, então você é o primeiro: assim que alguém tocar em Partida rápida no ${TITLES[game]}, vocês se enfrentam. Dá pra chamar um amigo também com o código ${session.code}.`);
+    q.post.watch();
+  } catch (e) {
+    if (!q.dead) { toast('Não deu pra procurar adversário agora. Verifique a internet.', 'err'); teardown(); }
+  }
+}
+// o anfitrião que esperava: chegou alguém, começa sozinho
+function quickArrived(v) {
+  if (!quick || quick.room !== session || !session?.isHost || v.status !== 'lobby') return;
+  if (v.seats.filter(s => s && !s.bot).length < 2) return;
+  quickStop();
+  toast('Adversário encontrado! Valendo…', 'ok');
+  sfxReady();
+  setTimeout(() => { if (session?.isHost && view?.status === 'lobby') send('start'); }, 1500);
+}
+const sfxReady = () => { try { navigator.vibrate?.(80); } catch { /* sem vibração */ } };
+$('quickCancel').onclick = () => { const had = quick?.room; quickStop(); if (had && session === had) teardown(); };
+$('quickBot').onclick = () => { const g = quick?.game || selected; const had = quick?.room; quickStop(); if (had && session === had) teardown(); if (!session) createOffline(g); };
 
 async function send(op, data) {
   if (!session) return;
@@ -171,6 +251,7 @@ function onView(v) {
     renderLobby(v);
     show('lobby');
     notify(false);
+    quickArrived(v);
   } else {
     mountGame(v.game);
     document.body.dataset.game = v.game;
@@ -475,6 +556,7 @@ $('editLook').addEventListener('click', editLook);
 function renderMenu() {
   renderAvatars();
   document.querySelectorAll('.game-tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.game === selected));
+  $('quickBtn').hidden = !QUICK.has(selected);
   const out = [];
   const off = store.get('mv_offline');
   if (off?.room && off.room.status === 'playing') out.push(`<button class="btn line" data-resume="offline">Continuar ${TITLES[off.room.game] || 'a partida'} contra os bots</button>`);
@@ -489,6 +571,7 @@ document.querySelectorAll('.game-tile').forEach(t => {
 });
 $('create').onclick = () => { if (needNick()) createOnline(selected); };
 $('solo').onclick = () => { if (needNick()) createOffline(selected); };
+$('quickBtn').onclick = () => { if (needNick()) quickMatch(selected); };
 $('joinForm').onsubmit = e => { e.preventDefault(); if (needNick()) joinOnline($('code').value); };
 $('code').oninput = () => { $('code').value = normCode($('code').value); };
 $('resume').addEventListener('click', e => {
