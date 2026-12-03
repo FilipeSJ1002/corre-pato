@@ -14,6 +14,7 @@ import * as CX from '../public/lib/caxeta.js';
 import * as XZ from '../public/lib/xadrez.js';
 import * as FC from '../public/lib/forca.js';
 import * as VH from '../public/lib/velha.js';
+import * as BQ from '../public/lib/basquete.js';
 import * as DM from '../public/lib/damas.js';
 import * as GO from '../public/lib/go.js';
 import assert from 'node:assert/strict';
@@ -1068,6 +1069,79 @@ check('forca: vez, letra repetida, 3 seguidas, dica do difícil custa parte, pal
   const ph = g.ph, before = g.list[ph]; g.cur.w = 'QQQ';
   for (const c of 'ABCDEF') act(g.turnSeat, { t: 'guess', c });
   assert.equal(g.card.kind, 'lose'); assert.equal(g.lives, lives); assert.notEqual(g.list[ph], before); assert.equal(g.ph, ph);
+});
+
+// ---------- Arremesso 3D ----------
+check('basquete: física determinística, arremesso perfeito entra de todo lugar, fraco não', () => {
+  for (const seed of [1, 7, 12345, 2 ** 31 - 1, 987654321]) {
+    const a = BQ.spots(seed), b = BQ.spots(seed);
+    assert.deepEqual(a, b, 'mesma semente, mesmos lugares');
+    for (const sp of a.slice(0, 30)) {
+      assert.ok(sp.d >= 3.1 && sp.d <= 7.2 && Math.abs(sp.x) <= 1.5, 'lugar fora da quadra');
+      const P = BQ.perfect(sp), v = BQ.shotFrom(sp, BQ.idealPower(sp), P.yaw);
+      const r1 = BQ.simulate(sp, v), r2 = BQ.simulate(sp, v);
+      assert.deepEqual(r1, r2, 'simulação não é determinística');
+      assert.ok(r1.make, `perfeito errou em d=${sp.d} x=${sp.x}`);
+      assert.ok(!BQ.simulate(sp, BQ.shotFrom(sp, 0, P.yaw)).make, 'fraquinho entrou');
+      assert.ok(!BQ.simulate(sp, BQ.shotFrom(sp, BQ.idealPower(sp), P.yaw + 0.6)).make, 'torto entrou');
+    }
+  }
+  // bot difícil acerta mais que o fácil
+  const rate = lv => { let m = 0; const sp = BQ.spots(42); for (let i = 0; i < 400; i++) if (BQ.simulate(sp[i % 20], BQ.botShot(sp[i % 20], lv)).make) m++; return m / 400; };
+  const f = rate('f'), d = rate('d');
+  assert.ok(d > f + 0.15, `bot difícil (${d}) não é melhor que o fácil (${f})`);
+});
+const basqueteStep = (room, v, send) => {
+  const R = room.g, me = v.me.seat, p = R.pl[me];
+  for (const pl of v.g.pl) for (const s of pl.log) assert.equal(s.v, undefined, 'vazou a velocidade do arremesso');
+  if (R.phase !== 'play' || p.readyAt > R.now || Math.random() < 0.4) return;
+  const sp = R.spots[p.k], P = BQ.perfect(sp);
+  const good = Math.random() < 0.5;
+  send({ t: 'shot', k: p.k, v: BQ.shotFrom(sp, BQ.idealPower(sp) + (good ? 0 : Math.random() - 0.5), P.yaw + (good ? 0 : Math.random() - 0.5)) });
+};
+check('basquete: partidas contra bot (3 níveis) e entre 2 humanos online terminam com placar certo', () => {
+  const games = [];
+  for (const lv of ['f', 'm', 'd']) for (const dur of [45, 90]) games.push(simGeneric('basquete', { bots: 1, settings: { lv, dur }, onStep: basqueteStep }));
+  for (let k = 0; k < 4; k++) games.push(simGeneric('basquete', { humans: 2, bots: 0, offline: false, settings: { dur: 45 }, onStep: basqueteStep }));
+  for (const room of games) {
+    const g = room.g, [a, b] = g.pl.map(p => p.makes);
+    assert.equal(room.status, 'ended');
+    g.pl.forEach(p => { assert.equal(p.makes, p.log.filter(s => s.make).length); assert.ok(p.shots >= p.makes); assert.equal(p.k, p.makes); });
+    if (g.draw) assert.equal(a, b); else { assert.equal(g.winner, a > b ? 0 : 1); assert.deepEqual(g.ranking, [g.winner, 1 - g.winner]); }
+    assert.ok(g.pl.some(p => p.shots > 3), 'ninguém arremessou');
+  }
+});
+check('basquete: anfitrião valida o arremesso; empate vai pra prorrogação e depois fica empatado', () => {
+  let now = 80_000_000;
+  const { room, pid, token } = createRoom({ code: 'BASQ', game: 'basquete', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'settings', pid, token, settings: { dur: 45 } }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g, sp = g.spots[0], good = BQ.shotFrom(sp, BQ.idealPower(sp), BQ.perfect(sp).yaw);
+  const shot = (who, a) => handle(room, { op: 'act', ...(who ? { pid: b.pid, token: b.token } : { pid, token }), a }, now);
+  assert.throws(() => shot(0, { t: 'shot', k: 0, v: good }), /apito/);
+  now = g.startAt; tick(room, now);
+  assert.equal(g.phase, 'play');
+  assert.throws(() => shot(0, { t: 'shot', k: 3, v: good }), /lugar/);
+  assert.throws(() => shot(0, { t: 'shot', k: 0, v: [0, 30, -5] }), /inválido/);
+  assert.throws(() => shot(0, { t: 'shot', k: 0, v: [0, 5, 2] }), /inválido/);
+  assert.throws(() => shot(0, { t: 'shot', k: 0, v: ['x', 5, -5] }), /inválido/);
+  shot(0, { t: 'shot', k: 0, v: good });
+  assert.equal(g.pl[0].makes, 1); assert.equal(g.pl[0].k, 1);
+  assert.throws(() => shot(0, { t: 'shot', k: 1, v: good }), /Calma/);
+  // a Bia empata e ninguém mais acerta
+  shot(1, { t: 'shot', k: 0, v: good });
+  assert.equal(g.pl[1].makes, 1);
+  now = g.endAt; tick(room, now);
+  assert.equal(g.phase, 'settle');
+  assert.throws(() => shot(0, { t: 'shot', k: 1, v: good }), /tempo/);
+  now = g.nextAt; tick(room, now);
+  assert.equal(g.ot, 1); assert.equal(g.phase, 'play'); assert.equal(room.status, 'playing');
+  now = g.endAt; tick(room, now); now = g.nextAt; tick(room, now);
+  assert.equal(room.status, 'ended'); assert.equal(g.draw, true); assert.equal(g.winner, null);
+  // revanche guarda a série
+  handle(room, { op: 'restart', pid, token }, now);
+  assert.deepEqual(room.g.series, [0, 0]);
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }
