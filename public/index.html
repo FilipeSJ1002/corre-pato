@@ -54,7 +54,9 @@
  </header>
 
  <div class="menu-grid">
-  <section class="games" aria-label="Escolha o jogo">
+  <div class="games-col">
+   <nav class="cats" id="cats" aria-label="Ir para a categoria"></nav>
+   <section class="games" id="games" aria-label="Escolha o jogo" tabindex="-1">
    <h3 class="cat">🃏 Cartas</h3>
    <button class="game-tile" data-game="poker" aria-pressed="true">
     <span class="tile-art" aria-hidden="true">
@@ -160,9 +162,11 @@
     <span class="tile-art" aria-hidden="true"><svg class="stick" viewBox="0 0 60 60"><g fill="none" stroke="#141210" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 30l4 12-6 12M28 42l10 10"/><path d="M28 42l-2-16"/><path d="M26 28l12-6 10 2M26 28l-8 6-6-2"/></g><circle cx="25" cy="18" r="7" fill="#141210"/><path d="M19 17q-9 1-14 6" stroke="#d7261e" stroke-width="4" fill="none" stroke-linecap="round"/></svg><span class="pow">POW!</span></span>
     <span class="tile-text"><b>Palito Fúria</b><span>Briga de palito: ondas, armas e chefe · 1 a 8</span></span>
    </button>
-  </section>
+   </section>
+  </div>
 
   <section class="panel start">
+   <button class="picked" id="picked" type="button" title="Mostrar o jogo na lista">Jogo: <b id="pickedName">Poker</b></button>
    <label class="field">
     <span>Seu apelido</span>
     <input id="nick" maxlength="16" autocomplete="nickname" placeholder="Como te chamam na mesa?" spellcheck="false">
@@ -173,19 +177,16 @@
     <button class="btn gold" id="create">Criar sala</button>
     <button class="btn line" id="solo">Jogar contra bots</button>
    </div>
-   <button class="btn felt quick-btn" id="quickBtn" hidden>⚡ Partida rápida: alguém aleatório online</button>
+   <button class="btn felt quick-btn" id="quickBtn" hidden>⚡ Partida rápida<span class="qx">: alguém aleatório online</span></button>
    <div class="divider"><span>ou entre numa sala</span></div>
    <form class="row join" id="joinForm">
     <input id="code" class="code-input" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Código da sala">
     <button class="btn felt" id="join" type="submit">Entrar</button>
    </form>
    <div id="resume" class="resume"></div>
+   <p class="how"><b>Como funciona:</b> quem cria a sala vira a mesa — o navegador dele embaralha, dá as cartas e manda para cada amigo só o que ele pode ver. Por isso, o anfitrião precisa deixar a aba aberta enquanto jogam.</p>
   </section>
  </div>
-
- <footer class="how">
-  <p><b>Como funciona:</b> quem cria a sala vira a mesa — o navegador dele embaralha, dá as cartas e manda para cada amigo só o que ele pode ver. Por isso, o anfitrião precisa deixar a aba aberta enquanto jogam.</p>
- </footer>
 </main>
 
 <!-- PARTIDA RÁPIDA -->

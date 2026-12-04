@@ -55,6 +55,7 @@ const baseTitle = document.title;
 function show(id) {
   for (const s of ['menu', 'lobby', 'game']) $(s).hidden = s !== id;
   document.body.dataset.screen = id;
+  if (id === 'menu') requestAnimationFrame(() => showPicked());
 }
 const nick = () => $('nick').value.trim();
 function needNick() {
@@ -614,6 +615,7 @@ $('editLook').addEventListener('click', editLook);
 function renderMenu() {
   renderAvatars();
   document.querySelectorAll('.game-tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.game === selected));
+  $('pickedName').textContent = document.querySelector(`.game-tile[data-game="${selected}"] .tile-text b`)?.textContent || TITLES[selected] || '';
   $('quickBtn').hidden = !QUICK.has(selected);
   const out = [];
   const off = store.get('mv_offline');
@@ -627,6 +629,44 @@ function renderMenu() {
 document.querySelectorAll('.game-tile').forEach(t => {
   t.onclick = () => { selected = t.dataset.game; store.set('mv_game', selected); renderMenu(); };
 });
+
+// a tela do menu fica parada; só a lista de jogos rola. As abas levam direto a cada categoria.
+const gamesBox = $('games');
+const cats = [...gamesBox.querySelectorAll('.cat')];
+const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+$('cats').innerHTML = cats.map((h, i) => `<button type="button" data-cat="${i}">${esc(h.textContent.trim())}</button>`).join('');
+$('cats').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]');
+  if (!b) return;
+  gamesBox.scrollTo({ top: +b.dataset.cat ? cats[b.dataset.cat].offsetTop - 8 : 0, behavior: smooth() });
+});
+function markCat() {
+  const top = gamesBox.scrollTop + 40;
+  const end = gamesBox.scrollTop + gamesBox.clientHeight >= gamesBox.scrollHeight - 4;
+  let cur = 0;
+  cats.forEach((h, i) => { if (h.offsetTop <= top) cur = i; });
+  if (end) cur = cats.length - 1;
+  const c = $('cats');
+  c.querySelectorAll('button').forEach((b, i) => {
+    if (b.getAttribute('aria-current') === String(i === cur)) return;
+    b.setAttribute('aria-current', String(i === cur));
+    // aba fora da vista (celular): rola a fileira de abas até ela
+    if (i === cur && (b.offsetLeft < c.scrollLeft || b.offsetLeft + b.offsetWidth > c.scrollLeft + c.clientWidth)) c.scrollTo({ left: b.offsetLeft - 8, behavior: smooth() });
+  });
+}
+let catRaf = 0;
+gamesBox.addEventListener('scroll', () => { if (!catRaf) catRaf = requestAnimationFrame(() => { catRaf = 0; markCat(); }); }, { passive: true });
+// mostra o jogo escolhido na lista (ao voltar pro menu ele pode estar lá embaixo)
+function showPicked(behavior = 'auto') {
+  const t = gamesBox.querySelector('.game-tile[aria-pressed="true"]');
+  if (!t || !gamesBox.clientHeight) return;
+  const top = t.offsetTop, bottom = top + t.offsetHeight;
+  if (top < gamesBox.scrollTop + 8 || bottom > gamesBox.scrollTop + gamesBox.clientHeight - 24) {
+    gamesBox.scrollTo({ top: Math.max(0, top - (gamesBox.clientHeight - t.offsetHeight) / 2), behavior });
+  }
+  markCat();
+}
+$('picked').onclick = () => showPicked(smooth());
 $('create').onclick = () => { if (needNick()) createOnline(selected); };
 $('solo').onclick = () => { if (needNick()) createOffline(selected); };
 $('quickBtn').onclick = () => { if (needNick()) quickMatch(selected); };
