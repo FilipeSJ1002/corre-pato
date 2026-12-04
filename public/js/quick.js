@@ -6,7 +6,7 @@
 // Quem espera num posto alto confere de tempos em tempos os mais baixos, pra fila não se partir.
 import { loadPeer, peerOptions, PREFIX } from './net.js';
 
-export const QUICK = new Set(['basquete', 'penaltis', 'xadrez', 'damas', 'go', 'velha']);
+export const QUICK = new Set(['sinuca', 'basquete', 'penaltis', 'xadrez', 'damas', 'go', 'velha']);
 const SLOTS = 3;
 const slotId = (game, k) => `${PREFIX}quick-${game}-${k}`;
 const wait = ms => new Promise(r => setTimeout(r, ms));

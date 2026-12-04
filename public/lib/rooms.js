@@ -23,11 +23,12 @@ import * as basquete from './basquete.js';
 import * as penaltis from './penaltis.js';
 import * as damas from './damas.js';
 import * as go from './go.js';
+import * as sinuca from './sinuca.js';
 import { rid, cleanName, isAuto, seatName, fail, STALE_MS } from './util.js';
 import { THROWABLES, CAST, cleanAv, say as castSay } from './cast.js';
 import { PHRASES, botReply } from './phrases.js';
 
-export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata, rabisco, stop, duvido, domino, palito, caxeta, xadrez, damas, go, velha, forca, basquete, penaltis };
+export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata, rabisco, stop, duvido, domino, palito, caxeta, xadrez, damas, go, velha, forca, basquete, penaltis, sinuca };
 export const REACTIONS = ['👏', '😂', '😱', '😡', '🤔', '🔥'];
 const MAX_PEOPLE = 16;
 

@@ -19,6 +19,8 @@ import * as PK from '../public/lib/penaltis.js';
 import * as DM from '../public/lib/damas.js';
 import * as GO from '../public/lib/go.js';
 import { PHRASES } from '../public/lib/phrases.js';
+import * as BL from '../public/lib/bilhar.js';
+import * as SN from '../public/lib/sinuca.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -1259,6 +1261,190 @@ check('frases rápidas: só da lista, sem metralhadora, e bot responde às vezes
   }
   assert.ok(replies > 5 && replies < 35, `respostas de bot: ${replies}`);
   assert.ok(viewFor(room, pid, now).feed.some(f => f.kind === 'chat'));
+});
+
+
+// ---------- sinuca ----------
+const sDeg = r => r * 180 / Math.PI;
+check('sinuca: física — 90° no corte seco, 30° rolando, throw, puxada, siga e efeito na tabela', () => {
+  const { R, mk, createSim, simulate } = BL;
+  // branca deslizando sem giro, corte de 30°: sai ~90° da bola da vez, que sai com 1-3° de throw
+  {
+    const cut = Math.PI / 6, dx = Math.cos(cut), dy = Math.sin(cut);
+    const cb = mk(0, -2 * R - dx * 0.0005, -dy * 0.0005), ob = mk(1, 0, 0);
+    cb.vx = dx * 2; cb.vy = dy * 2;
+    const sim = createSim([cb, ob], null); for (let k = 0; k < 6; k++) sim.frame();
+    const sep = sDeg(Math.atan2(cb.vy, cb.vx) - Math.atan2(ob.vy, ob.vx)), thr = sDeg(Math.atan2(ob.vy, ob.vx));
+    assert.ok(sep > 80 && sep < 92, `separação no corte seco: ${sep}`);
+    assert.ok(thr > 0.8 && thr < 3.5, `throw: ${thr}`);
+  }
+  // branca rolando, meia-bola: depois de voltar a rolar, desvia uns 30°
+  {
+    const cut = Math.PI / 6, dx = Math.cos(cut), dy = Math.sin(cut);
+    const cb = mk(0, -2 * R - dx * 0.5, -dy * 0.5), ob = mk(1, 0, 0);
+    const sim = createSim([cb, ob], { dx, dy, v: 1.4, a: 0, b: 0.4 });
+    let hit = false;
+    while (sim.frame()) { if (sim.events.some(e => e.k === 'b')) hit = true; if (hit && sim.t > 0 && Math.abs(cb.vx - R * cb.wy) < 1e-6 && Math.abs(cb.vy + R * cb.wx) < 1e-6 && sim.events.at(-1).t < sim.t - 0.05) break; }
+    const dev = Math.abs(sDeg(Math.atan2(dy, dx) - Math.atan2(cb.vy, cb.vx)));
+    assert.ok(dev > 25 && dev < 37, `regra dos 30°: ${dev}`);
+  }
+  // reta a 60 cm: puxada volta, bate-e-para fica, siga continua
+  const straight = (v, b) => { const cb = mk(0, -0.6, 0), ob = mk(1, 0, 0); simulate([cb, ob], { dx: 1, dy: 0, v, a: 0, b }); return cb.x + 2 * R; };
+  assert.ok(straight(3, -0.5) < -0.15, 'puxada não voltou');
+  assert.ok(Math.abs(straight(2.2, -0.22)) < 0.08, 'bate-e-para andou demais');
+  assert.ok(straight(2.2, 0.45) > 0.25, 'siga não seguiu');
+  // efeito na tabela: a favor fecha o ângulo (sai mais rente), contra abre
+  const rail = a => {
+    const cb = mk(0, -0.3, 0), sim = createSim([cb], { dx: Math.SQRT1_2, dy: Math.SQRT1_2, v: 1.6, a, b: 0 });
+    while (sim.frame() && cb.vy >= 0);
+    for (let k = 0; k < 30; k++) sim.frame();
+    return sDeg(Math.atan2(-cb.vy, cb.vx));
+  };
+  const none = rail(0), run = rail(0.45), rev = rail(-0.45);
+  assert.ok(run < none - 5 && rev > none + 4, `tabela: sem ${none}, a favor ${run}, contra ${rev}`);
+  // velocidade nunca aumenta sozinha numa tacada qualquer (energia só cai)
+  const bs = BL.rack(() => 0), sim = createSim(bs, { dx: 1, dy: 0.002, v: 8 });
+  const ke = () => bs.reduce((t, b) => t + (b.on ? b.vx * b.vx + b.vy * b.vy + 0.4 * R * R * (b.wx * b.wx + b.wy * b.wy + b.wz * b.wz) : 0), 0);
+  let last = ke();
+  while (sim.frame()) { const e = ke(); assert.ok(e <= last * 1.0001 + 1e-9, 'energia aumentou'); last = e; }
+});
+check('sinuca: caçapas aceitam bola certa e cospem bola na quina; saída espalha o triângulo', () => {
+  const { R, mk, simulate, HL, HW } = BL;
+  const roll = (x, y, dx, dy, v) => { const b = mk(0, x, y); const l = Math.hypot(dx, dy); simulate([b], { dx: dx / l, dy: dy / l, v, a: 0, b: 0.4 }); return b.on ? -1 : b.p; };
+  assert.equal(roll(HL - 0.4, HW - 0.4, 1, 1, 1), 1, 'canto em diagonal');
+  assert.equal(roll(HL - 0.6, HW - R - 0.0005, 1, 0, 0.8), 1, 'canto colado na tabela, devagar');
+  assert.equal(roll(HL - 0.6, HW - R - 0.0005, 1, 0, 3), 1, 'canto colado na tabela, forte');
+  assert.equal(roll(0, 0, 0, 1, 1), 4, 'meio reto devagar');
+  assert.equal(roll(0, 0, 0, 1, 4), 4, 'meio reto forte');
+  assert.equal(roll(-0.35, HW - 0.12, 0.94, 0.342, 2), -1, 'meio em ângulo fechado não entra');
+  assert.equal(roll(HL - 0.5, HW - 0.44, 1, 1, 1.5), -1, 'pegando a quina não entra');
+  let s = 99; const rand = n => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 8) % n; };
+  let pots = 0, spread = 0, scratch = 0;
+  for (let k = 0; k < 24; k++) {
+    const bs = BL.rack(rand);
+    const r = simulate(bs, { dx: 1, dy: ((k % 7) - 3) * 0.0015, v: 9.5, a: 0, b: -0.1 });
+    const on = r.balls.filter(b => b.on);
+    // pode sobrar bola parada na boca da caçapa (passou da tabela, mas não da garganta)
+    for (const b of on) assert.ok(Math.abs(b.x) < HL + 0.03 && Math.abs(b.y) < HW + 0.03 && (Math.abs(b.x) <= HL - R + 1e-6 || Math.abs(b.y) <= HW - R + 1e-6 || Math.abs(b.x) > HL - 0.1), 'bola fora da mesa');
+    for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) assert.ok(Math.hypot(on[i].x - on[j].x, on[i].y - on[j].y) > 2 * R * 0.995, 'bolas uma dentro da outra');
+    pots += bs.filter(b => !b.on && b.n).length; if (!bs[0].on) scratch++;
+    const ob = on.filter(b => b.n); spread += ob.reduce((a, b) => a + Math.hypot(b.x - BL.FOOT[0], b.y), 0) / ob.length;
+  }
+  assert.ok(spread / 24 > 0.6, `saída não espalhou: ${spread / 24}`);
+  assert.ok(pots / 24 > 0.15 && pots / 24 < 2.5, `bolas por saída: ${pots / 24}`);
+  assert.ok(scratch <= 6, `branca caiu demais na saída: ${scratch}`);
+  const a = simulate(BL.rack(() => 3), { dx: 1, dy: 0.001, v: 9 }), b = simulate(BL.rack(() => 3), { dx: 1, dy: 0.001, v: 9 });
+  assert.equal(JSON.stringify(a), JSON.stringify(b), 'simulação não é determinística');
+});
+// mesa montada na mão pra testar regra
+function snRoom(balls, extra = {}) {
+  const now = 50_000_000;
+  const { room, pid, token } = createRoom({ code: 'SNK', game: 'sinuca', name: 'Ana', offline: true, now });
+  handle(room, { op: 'addBot', pid, token, seat: 1 }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g;
+  Object.assign(g, { balls: balls.map(([n, x, y]) => ({ n, x, y })), brk: false, hand: '', grp: [0, 0], phase: 'play', turnSeat: 0, autoTurn: false, plan: null }, extra);
+  const shoot = (a, t = now + 100) => {
+    handle(room, { op: 'act', pid, token, a: { t: 'shot', ...a } }, t);
+    assert.equal(g.phase, 'roll');
+    tick(room, g.rollEnd + 1);
+  };
+  return { room, g, pid, token, shoot, now };
+}
+// tacada reta da branca em (cx, cy) pra mandar a bola em (x, y) na direção do ponto de mira da caçapa
+function snAim(cx, cy, x, y, pk) {
+  const [ax, ay] = BL.POCKETS[pk].aim, l = Math.hypot(ax - x, ay - y), ux = (ax - x) / l, uy = (ay - y) / l;
+  const gx = x - 2 * BL.R * ux, gy = y - 2 * BL.R * uy, d = Math.hypot(gx - cx, gy - cy);
+  return { dx: (gx - cx) / d, dy: (gy - cy) / d };
+}
+check('sinuca: regras da bola 8 (grupo, falta, bola na mão, 8 cantada)', () => {
+  const HL = BL.HL, HW = BL.HW;
+  // mesa aberta: matou a 3 direito → fica com as lisas e continua
+  {
+    const { g, shoot } = snRoom([[0, 0.4, 0.15], [3, 0.8, 0.35], [11, -0.8, -0.3], [8, -0.5, 0.2]]);
+    shoot({ ...snAim(0.4, 0.15, 0.8, 0.35, 1), v: 2 });
+    assert.deepEqual(g.grp, [1, 2]); assert.equal(g.turnSeat, 0); assert.equal(g.hand, '');
+    assert.ok(!g.balls.some(b => b.n === 3));
+  }
+  // branca na caçapa: falta, bola na mão pro outro, branca volta pra mesa
+  {
+    const { g, shoot } = snRoom([[0, HL - 0.4, HW - 0.4], [3, -0.8, 0.3], [11, -0.8, -0.3], [8, -0.5, 0]], { grp: [1, 2] });
+    shoot({ dx: Math.SQRT1_2, dy: Math.SQRT1_2, v: 1.2 });
+    assert.equal(g.turnSeat, 1); assert.equal(g.hand, 'a'); assert.ok(g.balls.some(b => b.n === 0));
+    assert.equal(g.last.foul, 'A branca caiu');
+  }
+  // bater primeiro na bola do outro é falta
+  {
+    const { g, shoot } = snRoom([[0, 0, 0], [11, 0.4, 0], [3, -0.8, 0.3], [8, -0.5, 0.3]], { grp: [1, 2] });
+    shoot({ dx: 1, dy: 0, v: 2 });
+    assert.equal(g.turnSeat, 1); assert.equal(g.hand, 'a'); assert.match(g.last.foul, /bola do outro/);
+  }
+  // encostar de leve sem ninguém ir na tabela é falta
+  {
+    const { g, shoot } = snRoom([[0, 0, 0], [3, 0.1, 0], [11, -0.8, 0.3], [8, -0.5, 0.3]], { grp: [1, 2] });
+    shoot({ dx: 1, dy: 0, v: 0.25 });
+    assert.match(g.last.foul, /tabela/); assert.equal(g.turnSeat, 1);
+  }
+  // matar a 8 antes da hora perde
+  {
+    const { room, g, shoot } = snRoom([[0, 0.4, 0.15], [8, 0.8, 0.35], [3, -0.8, 0.3], [11, -0.8, -0.3]], { grp: [1, 2] });
+    shoot({ ...snAim(0.4, 0.15, 0.8, 0.35, 1), v: 2 });
+    assert.equal(g.phase, 'over'); assert.equal(g.winner, 1); assert.equal(room.status, 'ended');
+  }
+  // na 8: sem cantar não deixa; cantada certa ganha, errada perde
+  {
+    const { room, g, pid, token, shoot, now } = snRoom([[0, 0.4, 0.15], [8, 0.8, 0.35], [11, -0.8, -0.3]], { grp: [1, 2] });
+    assert.ok(SN.onEight(g, 0));
+    assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'shot', ...snAim(0.4, 0.15, 0.8, 0.35, 1), v: 2 } }, now + 50), /caçapa/);
+    shoot({ ...snAim(0.4, 0.15, 0.8, 0.35, 1), v: 2, call: 1 });
+    assert.equal(g.winner, 0); assert.equal(g.result, 'eight'); assert.deepEqual(g.series, [1, 0]);
+  }
+  {
+    const { g, shoot } = snRoom([[0, 0.4, 0.15], [8, 0.8, 0.35], [11, -0.8, -0.3]], { grp: [1, 2] });
+    shoot({ ...snAim(0.4, 0.15, 0.8, 0.35, 1), v: 2, call: 3 });
+    assert.equal(g.winner, 1); assert.equal(g.result, 'eight-foul');
+  }
+  // bola na mão: não pode pôr em cima de outra bola; na saída só atrás da linha
+  {
+    const { room, g, pid, token, now } = snRoom([[0, 0, 0], [3, 0.5, 0], [11, -0.8, -0.3], [8, -0.5, 0.3]], { grp: [1, 2], hand: 'a' });
+    assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'shot', dx: 1, dy: 0, v: 1, cx: 0.5, cy: 0.01 } }, now + 50), /branca/);
+    g.hand = 'k';
+    assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'shot', dx: 1, dy: 0, v: 1, cx: 0.2, cy: 0 } }, now + 50), /linha/);
+    assert.throws(() => handle(room, { op: 'act', pid, token, a: { t: 'shot', dx: 'x', dy: 0, v: 1 } }, now + 50), /inválida/);
+    handle(room, { op: 'act', pid, token, a: { t: 'shot', dx: 1, dy: 0, v: 3, cx: BL.HEAD_X - 0.1, cy: 0 } }, now + 50);
+    assert.equal(g.shot.start.find(b => b.n === 0).x, BL.HEAD_X - 0.1);
+  }
+  // a 8 que cai na saída volta pro lugar e a vez continua
+  {
+    const { g, shoot } = snRoom([[0, 0.4, 0.15], [8, 0.8, 0.35], [3, -0.8, 0.3], [11, -0.8, -0.3]], { brk: true, hand: 'k' });
+    shoot({ ...snAim(BL.HEAD_X, 0.15, 0.8, 0.35, 1), v: 2.5, cx: BL.HEAD_X, cy: 0.15 });
+    const b8 = g.balls.find(b => b.n === 8);
+    assert.ok(b8 && Math.abs(b8.y) < 1e-9, 'a 8 não voltou'); assert.equal(g.phase, 'play');
+  }
+});
+const sinucaStep = (room, v, send) => {
+  const g = v.g, R = room.g, me = v.me.seat;
+  for (const b of g.balls) assert.ok(Math.abs(b.x) < BL.HL + 0.03 && Math.abs(b.y) < BL.HW + 0.03, 'bola fora da mesa');
+  if (g.phase === 'roll') assert.ok(g.shot && g.shot.start.length >= g.balls.length - 1);
+  if (g.can.shoot && Math.random() < 0.85) {
+    if (Math.random() < 0.2) send({ t: 'aim', dx: Math.random() - 0.5, dy: 0.3, p: 0.4 });
+    else send({ t: 'shot', ...SN.plan(R, me, ['f', 'm', 'd'][Math.random() * 3 | 0]) });
+  }
+};
+check('sinuca: partidas inteiras contra bot e entre 2 pessoas online (com quem some) terminam', () => {
+  const games = [];
+  for (const lv of ['f', 'm', 'd']) games.push(simGeneric('sinuca', { bots: 1, settings: { lv }, onStep: sinucaStep }));
+  games.push(simGeneric('sinuca', { humans: 2, bots: 0, offline: false, timer: 20, onStep: sinucaStep }));
+  games.push(simGeneric('sinuca', { humans: 2, bots: 0, offline: false, timer: 20, onStep: (room, v, send) => { if (v.me.seat === 0) sinucaStep(room, v, send); } }));
+  for (const room of games) {
+    assert.equal(room.status, 'ended', `partida não terminou: ${room.g.msg}`);
+    assert.ok([0, 1].includes(room.g.winner));
+    assert.ok(['eight', 'eight-foul'].includes(room.g.result), room.g.result);
+  }
+  // revanche: a saída troca de lado
+  const r = games[0], first = r.g.breaker;
+  handle(r, { op: 'restart', pid: Object.keys(r.players)[0], token: Object.values(r.players)[0].token }, 99_000_000);
+  assert.equal(r.g.breaker, 1 - first); assert.equal(r.g.brk, true);
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

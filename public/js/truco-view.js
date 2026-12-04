@@ -21,8 +21,13 @@ function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)
 function env(g,t,a,d,v){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
 function tone(f0,f1,t,d,type,v,filt){const a=AC,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);env(g,t,.01,d,v);let n=o;if(filt){const f=a.createBiquadFilter();f.type=filt[0];f.frequency.value=filt[1];f.Q.value=filt[2]||1;o.connect(f);n=f}n.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
 function noise(t,d,v,type,freq,q){const a=AC,b=a.createBuffer(1,Math.max(1,a.sampleRate*d|0),a.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type=type;f.frequency.value=freq;f.Q.value=q||1;env(g,t,.003,d,v);s.connect(f).connect(g).connect(a.destination);s.start(t)}
-function sfx(k,delay=0){
- if(!soundOn||!ac())return;const t=AC.currentTime+delay;
+function sfx(k,delay=0,vol=1){
+ if(!soundOn||!ac())return;const t=AC.currentTime+delay,w=Math.max(.04,Math.min(1,vol));
+ // sinuca: estalo de bola, tabela, caçapa e taco (vol = força do choque)
+ if(k==='ball'){noise(t,.03,.95*w,'bandpass',3300,1.6);tone(2600,2200,t,.025,'sine',.14*w);return}
+ if(k==='rail'){tone(115,70,t,.11,'sine',.75*w);noise(t,.04,.22*w,'lowpass',520);return}
+ if(k==='drop'){tone(150,62,t,.2,'sine',.9);noise(t,.07,.45,'lowpass',650);for(let i=1;i<4;i++)noise(t+.07+i*.075,.03,.3/i,'bandpass',1400+i*200,2);return}
+ if(k==='cue'){noise(t,.025,.8*w,'bandpass',1700,1.4);tone(820,420,t,.035,'triangle',.22*w);return}
  if(k==='flick')noise(t,.07,.5,'highpass',2600);
  else if(k==='slap'){tone(160,40,t,.3,'sine',1.4);noise(t,.18,1.2,'lowpass',1100);noise(t+.01,.08,.6,'highpass',3000)}
  else if(k==='quack')for(let i=0;i<3;i++){tone(560,330,t+i*.24,.13,'sawtooth',.5,['bandpass',1150,4]);tone(1100,700,t+i*.24,.1,'square',.08,['bandpass',2200,6])}

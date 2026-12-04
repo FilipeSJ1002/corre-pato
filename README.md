@@ -25,6 +25,7 @@ Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de 
 | **Go** | tabuleiro 9×9 ou 13×13, ko, contagem por área e komi · 1 contra 1 |
 | **Jogo da Velha 3D** | o jogo do colega: tabuleiro 3D que gira, série de melhor de 1, 3 ou 5 · 1 contra 1 |
 | **Forca: Campanha** | o jogo do colega: 10 ou 25 fases com palavras cada vez maiores, vidas divididas, sozinho ou em turma · 1 a 4 |
+| **Sinuca 3D** | bola 8 (lisas × listradas) numa mesa 3D com física de verdade: a bola desliza e depois rola, tem efeito alto/baixo/lateral, throw no corte, efeito que abre ou fecha na tabela e caçapa que cospe bola na quina; bola na mão depois de falta e 8 cantada · 1 contra 1 |
 | **Arremesso 3D** | quadra de rua 3D: cada um com a sua cesta e a sua bola, arraste pra arremessar; quem fizer mais no tempo ganha, com prorrogação · 1 contra 1 |
 | **Pênaltis 3D** | um bate e o outro defende (um pato goleiro!), trocando a cada cobrança; mira + medidor de força contra o pulo escondido do goleiro; 3 ou 5 pra cada e morte súbita · 1 contra 1 |
 
@@ -43,7 +44,7 @@ Pra deixar tudo mais engraçado:
 - **App instalável (PWA)**: botão *Instalar o app* no menu (no iPhone: Compartilhar → Adicionar à Tela de Início). Instalado, abre em tela cheia e **joga contra bots mesmo sem internet**.
 
 - **Menu**: escolhe o jogo, o apelido, e cria sala, joga contra bots ou entra com código.
-- **Partida rápida** ⚡ (jogos 1 contra 1: Arremesso, Pênaltis, Xadrez, Damas, Go e Velha): acha alguém aleatório jogando o mesmo jogo agora e a partida começa sozinha. Se ninguém aparecer, dá pra jogar contra um bot.
+- **Partida rápida** ⚡ (jogos 1 contra 1: Sinuca, Arremesso, Pênaltis, Xadrez, Damas, Go e Velha): acha alguém aleatório jogando o mesmo jogo agora e a partida começa sozinha. Se ninguém aparecer, dá pra jogar contra um bot.
 - **Salas com código**: 4 letras + link de convite (copiar ou mandar no WhatsApp).
 - **Bots**: o anfitrião completa a mesa com bots, um por um ou tudo de uma vez.
 - **Quem sai ou some** (fechou a aba, ficou sem sinal, estourou o tempo duas vezes) vira piloto automático até voltar; quem recarrega a página volta para o mesmo lugar.
@@ -104,6 +105,7 @@ public/
   js/go-view.js         tela do Go
   js/velha-view.js      tela do Jogo da Velha 3D (Three.js, com modo simples sem 3D)
   js/forca-view.js      tela da Forca: Campanha (lousa, boneco em SVG e teclado)
+  js/sinuca-view.js     tela da Sinuca 3D (mesa, taco, mira com bola fantasma, efeito, força; 2D sem WebGL)
   js/basquete-view.js   tela do Arremesso 3D (quadra de rua, arraste pra arremessar)
   js/penaltis-view.js   tela dos Pênaltis 3D (estádio, pato goleiro, mira e medidor de força)
   js/table.js           peças comuns das mesas de desenho
@@ -140,6 +142,8 @@ public/
   lib/forca.js          campanha da Forca (fases, vidas, dicas) + bots
   lib/forca-words.js    banco de palavras da Forca
   lib/basquete.js       física determinística do arremesso (o anfitrião valida a cesta) + bots
+  lib/bilhar.js         física da sinuca: deslize/rolamento, giro 3D, choques com atrito, tabela e caçapas (determinística)
+  lib/sinuca.js         regras da bola 8 + bots que testam tacadas com a física de verdade
   lib/penaltis.js       cobrança, alcance do goleiro, morte súbita + bots batedores e goleiros
 test/                   simulações do motor e testes no navegador
 build.mjs               gera dist/ (minificado) para o deploy

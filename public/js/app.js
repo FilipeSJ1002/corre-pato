@@ -25,6 +25,7 @@ import * as xadrezView from './xadrez-view.js';
 import * as velhaView from './velha-view.js';
 import * as forcaView from './forca-view.js';
 import * as basqueteView from './basquete-view.js';
+import * as sinucaView from './sinuca-view.js';
 import * as penaltisView from './penaltis-view.js';
 import * as damasView from './damas-view.js';
 import * as goView from './go-view.js';
@@ -36,9 +37,9 @@ import { createVoice } from './voice.js';
 import { nightHtml } from './night.js';
 import { music } from './music.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView, palito: palitoView, caxeta: caxetaView, xadrez: xadrezView, damas: damasView, go: goView, velha: velhaView, forca: forcaView, basquete: basqueteView, penaltis: penaltisView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla', palito: 'Palito Fúria', caxeta: 'Caxeta', xadrez: 'Xadrez', damas: 'Damas', go: 'Go', velha: 'Jogo da Velha 3D', forca: 'Forca: Campanha', basquete: 'Arremesso 3D', penaltis: 'Pênaltis 3D' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis', rabisco: 'rabisco do pato', stop: 'stop', duvido: 'duvido', domino: 'dominó', palito: 'palito fúria', caxeta: 'caxeta', xadrez: 'xadrez', damas: 'damas', go: 'go', velha: 'jogo da velha 3D', forca: 'a forca', basquete: 'arremesso de basquete 3D', penaltis: 'pênaltis 3D' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView, palito: palitoView, caxeta: caxetaView, xadrez: xadrezView, damas: damasView, go: goView, velha: velhaView, forca: forcaView, basquete: basqueteView, penaltis: penaltisView, sinuca: sinucaView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla', palito: 'Palito Fúria', caxeta: 'Caxeta', xadrez: 'Xadrez', damas: 'Damas', go: 'Go', velha: 'Jogo da Velha 3D', forca: 'Forca: Campanha', basquete: 'Arremesso 3D', penaltis: 'Pênaltis 3D', sinuca: 'Sinuca 3D' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis', rabisco: 'rabisco do pato', stop: 'stop', duvido: 'duvido', domino: 'dominó', palito: 'palito fúria', caxeta: 'caxeta', xadrez: 'xadrez', damas: 'damas', go: 'go', velha: 'jogo da velha 3D', forca: 'a forca', basquete: 'arremesso de basquete 3D', penaltis: 'pênaltis 3D', sinuca: 'sinuca 3D' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
@@ -405,7 +406,7 @@ $('toLobby').onclick = async () => {
 
 // ---------- lobby ----------
 const OWN_CLOCK = new Set(['rabisco', 'stop', 'palito', 'basquete', 'penaltis']);
-const FLAT = new Set(['rabisco', 'stop', 'palito', 'velha', 'forca', 'basquete', 'penaltis']); // a velha já é 3D de verdade
+const FLAT = new Set(['rabisco', 'stop', 'palito', 'velha', 'forca', 'basquete', 'penaltis', 'sinuca']); // a velha já é 3D de verdade
 const OPTS = {
   poker: [
     ['chips', 'Fichas iniciais', [[500, '500'], [1000, '1.000'], [2000, '2.000'], [5000, '5.000']]],
@@ -431,6 +432,7 @@ const OPTS = {
   xadrez: [['lv', 'Força do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
   penaltis: [['kicks', 'Cobranças', [[5, '5 pra cada'], [3, '3 pra cada']]], ['lv', 'Bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
   damas: [['lv', 'Força do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
+  sinuca: [['lv', 'Taco do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
   basquete: [['dur', 'Tempo', [[45, '45s'], [60, '1 minuto'], [90, '1min30']]], ['lv', 'Mira do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
   forca: [['nivel', 'Dificuldade', [['facil', 'Fácil · 5 ♥, cenário e dica'], ['medio', 'Médio · 3 ♥, ajuda vaga'], ['dificil', 'Difícil · 2 ♥, enigma custa 1 parte']]], ['size', 'Jogadores', [[1, 'Só eu'], [2, '2'], [3, '3'], [4, '4']]], ['fases', 'Fases', [[10, '10 (rápida)'], [25, '25 (campanha inteira)']]]],
   velha: [['wins', 'Série', [[1, 'Rodada única'], [2, 'Quem fizer 2'], [3, 'Quem fizer 3']]], ['lv', 'Força do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil (não perde)']]]],
@@ -492,6 +494,7 @@ function renderLobby(v) {
     : v.game === 'xadrez' ? `<p class="hint" style="margin:0 0 14px">Xadrez de verdade, com roque, en passant, promoção e empates. As cores são sorteadas e trocam na revanche. Toque numa peça para ver os lances (ou arraste) e jogue contra um amigo ou contra o bot. Pode propor empate ou desistir a qualquer hora.</p>`
     : v.game === 'damas' ? `<p class="hint" style="margin:0 0 14px">Damas na regra brasileira: as brancas começam, a pedra anda uma casa pra frente e come pra frente e pra trás. Comer é obrigatório, e tem que comer o maior número de peças possível. Chegou na última fileira? Vira dama, que anda e come de longe. Ganha quem tomar todas as peças ou deixar o outro sem jogada.</p>`
     : v.game === 'penaltis' ? `<p class="hint" style="margin:0 0 14px">Um bate, o outro defende, e os papéis trocam a cada cobrança. Quem bate toca no gol pra mirar e para o medidor de força na faixa verde (força demais isola a bola). Quem defende toca onde vai pular. Ninguém vê a escolha do outro! Cinco pra cada e, se empatar, morte súbita.</p>`
+    : v.game === 'sinuca' ? `<p class="hint" style="margin:0 0 14px">Bola 8 numa mesa 3D com física de verdade: a bola desliza e depois rola, o efeito pega na tabela e passa de uma bola pra outra. Arraste na mesa pra mirar, escolha o efeito na bolinha branca e puxe o taco pra baixo pra dar força. Mate as suas (lisas ou listradas) e depois a 8, cantando a caçapa.</p>`
     : v.game === 'basquete' ? `<p class="hint" style="margin:0 0 14px">Cada um tem a sua cesta e a sua bola, numa quadra de rua 3D. Arraste a bola pra cima e solte: o tamanho do arraste é a força e a inclinação é a mira. A cada cesta você vai pra um lugar mais longe. Quem fizer mais cestas no tempo ganha; empatou, tem prorrogação de 20 segundos. Três seguidas e a bola pega fogo!</p>`
     : v.game === 'forca' ? `<p class="hint" style="margin:0 0 14px">A forca desenhada a giz, fase após fase, com palavras cada vez maiores. Dá pra jogar sozinho ou em turma: todo mundo divide as vidas e cada um chuta uma letra na sua vez (acerto vale ponto pra quem chutou). 3 letras certas seguidas apagam uma parte do boneco, palavra sem nenhum erro dá +1 vida e quem passa da metade recupera 1 coração (menos no difícil). Enforcou? Perde uma vida e a fase troca de palavra.</p>`
     : v.game === 'velha' ? `<p class="hint" style="margin:0 0 14px">O jogo da velha de sempre, num tabuleiro 3D de chumbo que flutua e inclina quando você passa o dedo ou o mouse. Faça três em linha (reta ou diagonal) antes do outro. É uma série: quem começa troca a cada rodada e leva quem fizer o número de vitórias combinado. O bot no difícil não perde nunca, boa sorte!</p>`
