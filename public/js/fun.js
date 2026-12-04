@@ -1,6 +1,7 @@
 // Diversão compartilhada por todos os jogos: arremessos, balões com voz, câmera e visão 3D.
 import { THROWABLES } from '../lib/cast.js';
 import { sfx, speak } from './truco-view.js';
+import { allowLine, expectReply, resetChatter } from './chatter.js';
 import { clock, esc } from './ui.js';
 
 const HIT = {
@@ -24,13 +25,17 @@ export function shake(el, kind = 'camshake') {
 }
 
 // ---- balões com voz (no máximo 2 ao mesmo tempo; grito sempre entra) ----
+// Quem decide se o bot fala agora (e se é em voz alta) é o chatter.js: comentário demais cansa.
+// info: as falas desse jogo são jogada (palpites, acusações) e aparecem sempre.
 const PRI = { shout: 3, mock: 2, sad: 2, brag: 1, normal: 1 };
-export function createTalk(getAnchor) {
+export function createTalk(getAnchor, { info = false } = {}) {
   const live = new Map();
+  resetChatter();
   return function talk(seat, text, mood = 'normal', voice = 0) {
     const host = getAnchor(seat);
     if (!host || !text) return false;
     const pri = PRI[mood] || 1;
+    if (!allowLine(seat, pri, { info })) return false;
     const others = [...live.entries()].filter(([s]) => s !== seat);
     if (others.length >= 2) {
       const worst = others.sort((a, b) => a[1].pri - b[1].pri || a[1].at - b[1].at)[0];
@@ -93,6 +98,7 @@ export function createThrows({ anchor, onHit, send, stage }) {
       layer.append(boom);
       setTimeout(() => boom.remove(), 1400);
       to.classList.remove('wobble'); void to.offsetWidth; to.classList.add('wobble');
+      expectReply(f.to);
       onHit(f.to, !!h.nice, f.line);
       if (!h.nice && stage && f.to === mySeat()) shake(stage);
     };

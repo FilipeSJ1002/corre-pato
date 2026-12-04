@@ -18,39 +18,40 @@ const CALL = { 3: 'TRUCO', 6: 'SEIS', 9: 'NOVE', 12: 'DOZE', 15: 'QUINZE' };
 // Falas e apelidos — direto do protótipo.
 const AP={0:['marreco','frangote','pato','café com leite','pé-frio','bezerro','perna de pau','mão de alface','galinha morta','zé ruela','novato','menino','patinho'],1:['Zé','Zé Ruela','Zezinho','Zé Mané','bigode'],2:['Tonhão','Toninho','grandão','chapéu de palha'],3:['Cida','Dona Cida','Cidinha','vó','dona encrenca']};
 const CN={'4':'quatro','5':'cinco','6':'seis','7':'sete','Q':'dama','J':'valete','K':'rei','A':'ás','2':'dois','3':'três'};
+// Falas de mesa de truco: grito na hora do truco, zoeira curta, e silêncio no resto do tempo.
 const FALAS={
- call3:['TRUCO!','TRUUUCO, marreco!','Truco, sô! Vai encarar?','TRUCO! Chora agora!','Truuuco! Desce essa carta aí!','TRUCO, ladrão de galinha!','Ó o truco! Ó o truco!','TRUCO! E não adianta rezar!','Truco, {a}! Truco!','TRUCO! Segura o pão de queijo!','É TRUCO, uai!','Truco na mesa, meu filho!','TRUCO! Tá com medo, {a}?','Truco, e é agora!'],
- call6:['SEIS!','SEEEIS, ladrão!','Seis! Toma que é seu!','Truco é o caramba, é SEIS!','SEIS! Achou que eu ia correr?','Seis, {a}! Seis!','SEIS! Vai, mostra a cara!','Seis! Agora o bicho pega!','SEIS! Volta pra escolinha, {a}!'],
- call9:['NOVE!','NOOOVE, uai!','Nove! Tá ficando quente!','NOVE! Quem tem medo sai!','Nove, {a}! Vai ou racha?','NOVE! Chama o padre!','Nove! A mesa vai quebrar!'],
- call12:['DOZE!','DOOOZE, sô!','Doze! Hoje alguém dorme no sofá!','DOZE! Vamo ver quem é bom de verdade!','Doze! Chama a ambulância!','Doze, {a}! Encara?'],
- call15:['QUINZE!','QUINZE, pra acabar com a raça!','QUINZE! Tudo ou nada, uai!','Quinze! Agora é a vida!','QUIIINZE! Vai, {a}!'],
- accept:['Desce!','Manda!','Pode vir!','Vem que tem!','É pra já, uai!','Desce, que eu tô com fome!','Aceito! Pode chorar depois!','Manda que eu gosto!','Vem, {a}, vem!','Ah, vem com tudo!','Topo! Tô armado até os dentes!','Pode vir quente que eu tô fervendo!','Desce essa carta, valentão!','Aceito e ainda peço café!'],
- run:['Corro...','Tô fora, sô...','Vai lá, leva...','Essa não...','Hoje não, hoje não...','Tá bom, tá bom, corro...','Leva, leva, que eu sou bonzinho...','Corro, mas eu volto!','Ai, minhas cartas...','Essa eu deixo passar...'],
- runMock:['Correu, pato!','QUÁ QUÁ QUÁ!','Fraco! Fraco! Fraquíssimo!','Volta aqui, frangote!','Tá com medinho, {a}?','Vai chorar no colo da mãe?','Corre, pato, corre!','Pede música no Fantástico!','Correu igual galinha na chuva!','Quem corre é atleta, {a}!','Ô {a}, a porta é ali, ó!','Quá quá! Tem pato na mesa!','Correu mais que trem de minério!','Chama o SAMU que o {a} desmaiou!','Fracote! Leva o troféu de pato do ano!','Vai pra casa, {a}, que tá tarde!','Arreda, pato! Arreda!','Ê covardia, sô!','Corre que o bicho pega!','Medroso! Me-dro-so!','Pato! Pato! Pato!','Volta, {a}, que a gente nem mordeu ainda!'],
- runShame:['Ô parceiro... fraco, hein...','Sério que cê correu?','Ah, pelo amor de Deus...','Que vergonha, sô...','Eu tava com carta boa, uai!','Nem olha pra mim...','Tá me fazendo passar vergonha!','Com essa cara de bravo e corre?'],
- weak:['Que carta é essa, {a}? Achou no lixo?','Um {c}? Tá de brincadeira!','Kkkk, jogou foi um {c}!','Essa carta aí nem o cachorro quer!','Isso aí é carta ou é cupom de desconto?','Tá jogando ou tá limpando a mão, {a}?','Uai, {a}, tá pagando promessa?','Esse {c} aí é de enfeite?','Coitado... coitadinho...','Jogou com medo, né {a}?','Essa carta tá mais fraca que café de rodoviária!','Até minha vó joga melhor, e ela nem enxerga!','Tá guardando o bom pra quando, pro Natal?','Nossa, que carta assustadora... só que não!','Um {c}! Socorro, que medo!','Joga isso não, {a}, que dá dó!'],
- manilha:['ZAP NA MESA!','Toma, toma, TOMA!','Segura essa, {a}!','Ó o que eu tenho aqui!','Essa é de fábrica, sô!','Chora, {a}, chora!','Vem cá, conhece essa?','Na cabeça! Na cabeça!','Isso aqui é carta de gente grande!','Sentiu o peso?','Ó a bomba!','Pra você aprender, {a}!'],
- manilhaReact:['Ai, ai, ai...','Onde arrumou isso?','Roubou! Tava na manga!','Sorte de principiante...','Esse baralho tá marcado!','Ah não, sô...','Quem deu essas cartas?','Isso é um assalto!','Ô Nonô, confere esse baralho aí!'],
- cobre:['Cobri! Cobri!','Por cima, {a}!','Tá pensando que é fácil?','Ó o cobertor!','Pula essa, {a}!','Mata essa, se for capaz!','Passou por cima, sô!','Pode ir buscando a próxima!','Tá vendo? É assim que joga!','Ó, guarda isso pra você, {a}!'],
- alfinete:['Joga direito, {a}!','Tá tremendo, {a}?','Ô, joga com fé!','Tá suando frio, hein?','Que jogada... de quem não sabe jogar!','Hum... sei não, hein...','Tá fazendo conta, {a}? Quer calculadora?','Isso foi jogada ou foi sem querer?','Vai, {a}, vai que dá!','Eita, que nervosismo!','Tá com cara de quem não tem nada!','Bonita a carta... pena que não serve!','Ah, {a}, cê é muito previsível!','Joga logo, que a cerveja tá esquentando!','Essa aí eu já esperava...','Tá olhando a carta como se fosse mudar, {a}?','Ó o jeito que ele segura as cartas, kkkk!','Hum, tá escondendo o quê, {a}?'],
- parceiroBom:['Isso, parceiro!','Ê, parceirão!','Agora sim, sô!','Tá jogando muito!','Esse é meu parceiro!','Vai que é tua!','Mostra pra eles!','Hoje a gente leva!'],
- parceiroRuim:['Ô parceiro, que isso?','Tá me ajudando ou atrapalhando?','Calma, parceiro, calma...','Ixi, parceiro...','Tá bom, deixa comigo...','Parceiro, cê tá dormindo?','Parceiro, cê tá jogando pra eles?'],
- winRound:['Essa é minha!','Toma!','Na orelha!','É nossa, sô!','Aprende, {a}!','Chora, menino!','Isso é truco, não é buraco!','Mais uma pro papai!','Tá vendo, {a}? Tá vendo?','Fácil, fácil!','Hoje tô inspirado!','Quer uma aula, {a}?','Anota aí, {a}!'],
- loseRound:['Pura sorte!','Sorte não dura pra sempre!','Deixa, deixa, tô só esquentando...','Aproveita enquanto dá, {a}!','Essa foi de presente!','Eu deixei ganhar essa, viu?','Tá bom, tá bom...','Vou lembrar disso, {a}!'],
- cangou:['Cangou! Ninguém tem nada!','Empatou! Dois pobres!','Uai, cangou!','Empate de quem não tem carta!','Cangou! Tá todo mundo com medo!'],
- bluff:['Trucou com nada, {a}?!','ERA BLEFE! Era blefe!','Pegamos no pulo, {a}!','Blefou e se lascou!','Trucou com carta de enfeite!','Ê blefe ruim, sô!','Tá achando que a gente é bobo, {a}?','Mentiroso! Mentiroso!'],
- punished:['Aceitou pra quê, {a}?','Quem mandou aceitar?','Desce, desce... desceu!','Gostou do desce, {a}?','Era pra ter corrido, {a}!','Tá aí o preço da coragem!','Aceitou e levou na cabeça!'],
- idle:['Joga logo, sô!','Tá rezando?','O pão de queijo esfriou...','Hoje ainda, {a}?','Tá contando as cartas?','Acorda, {a}!','Vai jogar ou vai casar com as cartas?','Ô, tem gente esperando aqui!','Isso que dá pensar demais!','Travou, {a}?','Tá esperando a carta mudar de naipe?','Daqui a pouco o bar fecha, hein!'],
- inicio:['Embaralha direito aí!','Agora vai, sô!','Essa mão é minha, já tô sentindo!','Tô com a sorte na veia hoje!','Quem perder paga a próxima!','Vamo, que eu tô com fome de ponto!','Hoje eu tô inspirado, viu {a}?','Ê, cartinha boa, vem pro papai!','Cuidado comigo, {a}!','Essa mão vai ser um massacre!'],
- streak:['Tá virando passeio!','Chama o VAR!','Tá fácil demais!','Vou jogar com uma mão só!','Alguém liga pro técnico deles!'],
- perto:['Tá chegando, tá chegando!','Falta pouco, {a}!','Vai apagando a luz!','Já pode ir pagando a cerveja!'],
- ganhaJogo:['FRACO! FRACO! FRACO!','Volta semana que vem, pato!','Leva o troféu de pato pra casa!','Isso que é truco de verdade!','Chora, que a lágrima é de graça!'],
- provoca:['Vem, que hoje eu tô com tudo!','Tá com medo, Zé?','Dona Cida, a senhora tá tremendo!','Hoje vocês vão chorar!','Eu como truco no café da manhã!','Dupla do barulho... só de barulho!','Vocês jogam igual pato em pedra!','Vou mandar vocês pra casa mais cedo!','Tá fácil, tá muito fácil!','Pode trucar que eu tô armado!','Zé, esse bigode é pra esconder o choro?','Cida, quer que eu jogue por você?'],
- resposta:['Fala muito pra quem joga pouco!','Late, mas não morde, {a}!','Vem com carta, não com boca!','Ih, tá nervosinho!','Garganta, só garganta!','Fala isso no fim da partida, {a}!','Kkkk, coitado!','Valentão de boteco, sô!','Olha quem fala, o rei dos patos!','Cuidado que a boca cansa, {a}!'],
- apoio:['Isso aí, parceiro!','Fala pra eles!','Kkkk, toma!','Tá com medo, é?'],
- nono:['Ih, essa mesa tá quente!','No meu tempo a gente jogava a feijão!','Mais uma gelada aí, gente?','Esse povo joga igual meu cunhado!','Eita, vai dar briga!','Quem quebrar a mesa paga!','Já vi pato jogar melhor!','Esse Zé não muda...','Ô Cida, a senhora tá roubando de novo?','Tonhão, segura o chapéu!','Tá bonito o jogo, tá bonito!','Ninguém aqui sabe jogar, sô!','Fecho a conta não, que o jogo tá bom!','Hehehe, tá ruim pra alguém aí!'],
- nonoTruco:['UUUUH!','Eita, trucou!','Agora o bicho pega!','Vai dar briga, vai dar briga!','Chama a polícia!'],
- nonoRun:['Correu! Kkkkk!','Quá quá, pato no balcão!','Que vexame, sô!','Isso nem eu fazia!']
+ call3:['TRUCO!','TRUCO!','Truco, sô!','TRUCO! Vai encarar?','É truco, uai!','Truco, {a}!'],
+ call6:['SEIS!','SEIS!','Seis, sô!','SEIS! Achou que eu ia correr?','Seis, {a}!'],
+ call9:['NOVE!','NOVE!','Nove, uai!','NOVE! Vai ou racha?'],
+ call12:['DOZE!','DOZE!','Doze, sô!','DOZE! Encara?'],
+ call15:['QUINZE!','QUINZE!','Quinze, uai!','QUINZE! Tudo ou nada!'],
+ accept:['Desce!','Manda!','Pode vir!','Vem!','Desce, uai!','Aceito.','Bora!'],
+ run:['Corro.','Tô fora.','Leva.','Essa não.','Hoje não.','Corro, mas volto.'],
+ runMock:['Correu!','Quá quá quá!','Correu, pato!','Ih, correu!','Arreda, {a}!','Medo, {a}?'],
+ runShame:['Ô parceiro…','Sério que correu?','Eu tava com carta boa, uai!','Ah, parceiro…'],
+ weak:['Um {c}? Sério?','Kkkk, um {c}!','Só isso, {a}?','Fraquinha, hein?','Ih, que carta…'],
+ manilha:['Zap na mesa!','Toma!','Segura essa!','Ó o que eu tinha!','Essa é boa, hein?'],
+ manilhaReact:['Ai, ai…','Onde arrumou isso?','Sorte, só sorte.','Ah, não, sô…','Tava guardada, né?'],
+ cobre:['Cobri!','Por cima!','Mata essa!','Passou por cima.'],
+ alfinete:['Hum… sei não.','Tá tremendo, {a}?','Essa eu já esperava.','Pensou bem, hein?','Eita!'],
+ parceiroBom:['Isso, parceiro!','Boa!','Agora sim!','Esse é meu parceiro!'],
+ parceiroRuim:['Ô parceiro…','Calma, parceiro.','Ixi…','Deixa comigo.'],
+ winRound:['Essa é minha!','Toma!','É nossa!','Fácil!','Mais uma!','Boa!'],
+ loseRound:['Sorte!','Tá bom, tá bom…','Essa passa.','Tô esquentando ainda.','Aproveita, {a}.'],
+ cangou:['Cangou!','Empatou!','Uai, cangou!'],
+ bluff:['Era blefe!','Trucou com nada, {a}?','Pegamos no blefe!','Blefou, hein?'],
+ punished:['Aceitou pra quê?','Era pra ter corrido, {a}!','Desceu, né?'],
+ idle:['Joga, sô!','E aí, {a}?','Vai jogar hoje?','Acorda, {a}!','Tá pensando muito…'],
+ inicio:['Embaralha direito!','Agora vai!','Essa mão é minha.','Vamo!','Cuidado comigo, {a}.'],
+ streak:['Tá fácil demais!','Tá virando passeio!','Alguém para essa dupla!'],
+ perto:['Tá chegando!','Falta pouco, {a}!','Vai apagando a luz!'],
+ ganhaJogo:['Ganhamos!','É nosso!','Isso que é truco!','Volta semana que vem, {a}!'],
+ provoca:['Vem, que hoje eu tô bom!','Hoje vocês choram!','Tá fácil!','Pode trucar que eu tô armado!','Tá com medo, Zé?','Dona Cida, tá tremendo?'],
+ resposta:['Fala muito, joga pouco!','Vem com carta, não com boca!','Ih, tá nervosinho!','Fala isso no fim, {a}!'],
+ apoio:['Isso, parceiro!','Fala pra eles!','Kkkk, toma!'],
+ nono:['Ih, essa mesa tá quente!','No meu tempo era a feijão…','Eita, vai dar briga!','Tá bonito o jogo!','Esse Zé não muda…','Tonhão, segura o chapéu!'],
+ nonoTruco:['Uuuh!','Eita, trucou!','Agora o bicho pega!'],
+ nonoRun:['Correu! Kkkk!','Quá quá!','Que vexame, sô!']
 };
 const SIGP = { wink: 14, brows: 13, side: 12, tongue: 11, bite: 10, blank: 0 };
 const SIGN = { wink: 'piscou o olho', brows: 'levantou a sobrancelha', side: 'entortou a boca', tongue: 'mostrou a língua', bite: 'mordeu o lábio', blank: 'fez cara de nada' };
@@ -101,7 +102,7 @@ function say(room, i, cat, tgt, mood = 'normal', c, delay = 0) {
 }
 function nono(room, cat, delay = 0) {
   const g = room.g;
-  if (g.nonoAt && g.now + delay - g.nonoAt < 2500) return;
+  if (g.nonoAt && g.now + delay - g.nonoAt < 15000) return;
   g.nonoAt = g.now + delay;
   say(room, 4, cat, null, 'mock', null, delay);
 }
@@ -167,7 +168,7 @@ function intro(room, now) {
     fx(room, { k: 'expr', s: j, e: s2, ms: 1700 }, 1300, [h]);
     note(room, h, `Você pegou ${seatName(room, j)} fazendo sinal: ${SIGN[s2]}!`, 1300);
   }
-  if (Math.random() < 0.35) {
+  if (Math.random() < 0.2) {
     const j = pickBot(room);
     if (j != null) say(room, j, 'inicio', pick(SEATS.filter(x => team(x) !== team(j))), 'brag', null, 2300);
   }
@@ -235,21 +236,21 @@ function react(room, i, c) {
   if (p === 14) { fx(room, { k: 'stamp', t: 'ZAP!', small: 1 }); fx(room, { k: 'sfx', s: 'horn' }); }
   const r = Math.random();
   if (!isBot(room, i)) {
-    if (p >= 10 && winning && isBot(room, m) && r < 0.35) return say(room, m, 'parceiroBom', i, 'brag', null, 300);
-    if (p >= 11) return r < 0.5 && say(room, foeBot, 'manilhaReact', i, 'sad', null, 300);
+    if (p >= 10 && winning && isBot(room, m) && r < 0.2) return say(room, m, 'parceiroBom', i, 'brag', null, 300);
+    if (p >= 11) return r < 0.3 && say(room, foeBot, 'manilhaReact', i, 'sad', null, 300);
     if (p <= 3 && !winning && !mateTop) {
-      if (r < 0.15 && isBot(room, m)) return say(room, m, 'parceiroRuim', i, 'sad', null, 300);
-      return r < 0.45 && say(room, foeBot, 'weak', i, 'mock', c, 300);
+      if (r < 0.08 && isBot(room, m)) return say(room, m, 'parceiroRuim', i, 'sad', null, 300);
+      return r < 0.25 && say(room, foeBot, 'weak', i, 'mock', c, 300);
     }
-    if (r < 0.15) say(room, foeBot, 'alfinete', i, 'mock', null, 300);
+    if (r < 0.06) say(room, foeBot, 'alfinete', i, 'mock', null, 300);
     return;
   }
   const foe = pick(SEATS.filter(j => team(j) !== team(i)));
-  if (p >= 11) { if (r < 0.8) say(room, i, 'manilha', foe, 'shout'); if (Math.random() < 0.25) say(room, foeBot, 'manilhaReact', i, 'sad', null, 1400); return; }
-  if (others.length && p > prev && foeTop) return r < 0.5 && say(room, i, 'cobre', foe, 'brag');
-  if (p <= 3 && !winning && !mateTop) return r < 0.35 && say(room, foeBot, 'weak', i, 'mock', c, 250);
-  if (r < 0.05) return nono(room, 'nono', 250);
-  if (r < 0.2) say(room, foeBot, 'alfinete', i, 'mock', null, 250);
+  if (p >= 11) { if (r < 0.5) say(room, i, 'manilha', foe, 'brag'); else if (r < 0.65) say(room, foeBot, 'manilhaReact', i, 'sad', null, 1400); return; }
+  if (others.length && p > prev && foeTop) return r < 0.25 && say(room, i, 'cobre', foe, 'brag');
+  if (p <= 3 && !winning && !mateTop) return r < 0.2 && say(room, foeBot, 'weak', i, 'mock', c, 250);
+  if (r < 0.03) return nono(room, 'nono', 250);
+  if (r < 0.08) say(room, foeBot, 'alfinete', i, 'mock', null, 250);
 }
 
 function decide(r) {
@@ -276,13 +277,13 @@ function resolveRound(room, now) {
     const w = tops[0];
     fx(room, { k: 'sfx', s: 'round', team: r });
     const dice = Math.random();
-    if (dice < 0.55) {
+    if (dice < 0.35) {
       if (isBot(room, w)) say(room, w, 'winRound', pick(SEATS.filter(x => team(x) !== team(w))), 'brag');
       else if (isBot(room, mateOf(w))) say(room, mateOf(w), 'parceiroBom', w, 'brag');
-    } else if (dice < 0.8) {
+    } else if (dice < 0.5) {
       const l = pickBot(room, x => team(x) !== team(w));
       if (l != null) say(room, l, 'loseRound', w, 'sad', null, 600);
-    } else if (dice < 0.86) nono(room, 'nono', 900);
+    } else if (dice < 0.55) nono(room, 'nono', 900);
   }
   fx(room, { k: 'sweep', to: r === 'T' ? -1 : tops[0] }, 800);
   g.phase = 'collect'; g.nextAt = now + 1700;
@@ -304,7 +305,7 @@ function callRaise(room, i, now) {
   fx(room, { k: 'slap', s: i, t: CALL[to] });
   say(room, i, 'call' + to, pick(SEATS.filter(x => team(x) !== t)), 'shout');
   if (to >= 6) fx(room, { k: 'sfx', s: 'ooh' }, 300);
-  if (Math.random() < 0.25) nono(room, 'nonoTruco', 1200);
+  if (Math.random() < 0.15) nono(room, 'nonoTruco', 1200);
   g.msg = `${seatName(room, i)} pede ${CALL[to].toLowerCase()}!`;
   log(g, g.msg);
   beginAsk(room, now, 1 - t, 600, 1500);
@@ -336,10 +337,10 @@ function respond(room, who, type, now) {
     const mockers = bots(room, j => team(j) === p.team);
     if (mockers.length) {
       say(room, mockers[0], 'runMock', who, 'mock', null, 1100);
-      if (Math.random() < 0.5) say(room, mockers[1] ?? mockers[0], 'runMock', who, 'mock', null, 2400);
+      if (Math.random() < 0.15) say(room, mockers[1] ?? mockers[0], 'runMock', who, 'mock', null, 2400);
     }
-    if (isBot(room, mateOf(who)) && Math.random() < 0.5) say(room, mateOf(who), 'runShame', who, 'sad', null, 3000);
-    else if (Math.random() < 0.4) nono(room, 'nonoRun', 3300);
+    if (isBot(room, mateOf(who)) && Math.random() < 0.3) say(room, mateOf(who), 'runShame', who, 'sad', null, 3000);
+    else if (Math.random() < 0.2) nono(room, 'nonoRun', 3300);
     g.hold = { t: p.team, pts: g.value, why: `${seatName(room, who)} correu` };
     g.nextAt = now + 4600;
   } else {
@@ -404,8 +405,7 @@ function endHand(room, now, t, pts, why) {
     for (const j of SEATS) fx(room, { k: 'expr', s: j, e: team(j) === w ? 'laugh' : 'sad', ms: 3000 });
     const winBots = bots(room, j => team(j) === w);
     if (winBots.length) say(room, winBots[0], 'ganhaJogo', pick(SEATS.filter(j => team(j) !== w)), 'mock', null, 600);
-    if (winBots[1] != null) say(room, winBots[1], 'ganhaJogo', pick(SEATS.filter(j => team(j) !== w)), 'mock', null, 2000);
-    else nono(room, 'nonoRun', 2200);
+    if (!winBots.length) nono(room, 'nonoRun', 2200);
     g.nextAt = now + 1600;
     return;
   }

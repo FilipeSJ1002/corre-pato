@@ -3,6 +3,7 @@ import { createRoom, handle, REACTIONS, GAMES } from '../lib/rooms.js';
 import { newCode, normCode } from '../lib/util.js';
 import { HostSession, GuestSession, store } from './net.js';
 import { QUICK, QuickPost } from './quick.js';
+import { chatter } from './chatter.js';
 import { $, esc, toast, confirmDialog, initials, clock } from './ui.js';
 import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
@@ -312,6 +313,7 @@ function renderBar(v) {
     r.hidden = false;
   } else { r.hidden = true; r.dataset.kind = ''; }
   $('sndBtn').textContent = trucoView.sound.on ? '🔊' : '🔈';
+  showTalkBtn();
   $('camBtn').setAttribute('aria-pressed', camMode() === '3d');
   $('camBtn').hidden = FLAT.has(v.game); // jogos de papel não têm mesa pra deitar em 3D
   const banner = $('banner');
@@ -338,6 +340,12 @@ $('sndBtn').onclick = () => {
   $('sndBtn').textContent = on ? '🔊' : '🔈';
   $('sndBtn').setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
 };
+function showTalkBtn() {
+  $('talkBtn').textContent = chatter.icon;
+  $('talkBtn').title = chatter.label;
+  $('talkBtn').setAttribute('aria-label', chatter.label);
+}
+$('talkBtn').onclick = () => { chatter.cycle(); showTalkBtn(); toast(chatter.label); };
 $('camBtn').onclick = () => { const m = toggleCam(); $('camBtn').setAttribute('aria-pressed', m === '3d'); if (view && gameUI) gameUI.update(view); };
 $('banner').addEventListener('click', e => {
   if (e.target.id === 'backBtn') send('back');

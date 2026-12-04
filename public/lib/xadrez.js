@@ -285,8 +285,8 @@ function play(room, m, now) {
   const key = posKey(g.pos);
   g.reps[key] = (g.reps[key] || 0) + 1;
   if (g.offer === 1 - seat) g.offer = null; // jogar em cima recusa a proposta de empate
-  if (m.cap && m.cap.toUpperCase() === 'Q') { talk(room, seat, 'win', 'brag', 400, 0.7); talk(room, 1 - seat, 'hit', 'sad', 1200, 0.5); }
-  else if (s.endsWith('+')) talk(room, seat, 'bluff', 'shout', 300, 0.35);
+  if (m.cap && m.cap.toUpperCase() === 'Q') { talk(room, seat, 'win', 'brag', 400, 0.7); talk(room, 1 - seat, 'lose', 'sad', 1200, 0.4); }
+  else if (s.endsWith('+')) talk(room, seat, 'check', 'brag', 300, 0.3);
   const ms = legalMoves(g.pos);
   if (!ms.length) {
     if (inCheck(g.pos)) return finish(room, seat, 'mate', 'Xeque-mate!', 'XEQUE-MATE!');

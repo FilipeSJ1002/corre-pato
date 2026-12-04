@@ -72,81 +72,88 @@ export function randomLook() {
 }
 
 // Bordões por situação. {a} = alvo.
+// Falas curtas, do jeito que se fala numa mesa de verdade. O jeitão de cada personagem aparece
+// de vez em quando (não toda hora — piada repetida cansa).
 const L = {
   hello: {
-    _: ['Boa noite, mesa!', 'Cheguei, pode começar a chorar.', 'Hoje eu tô com sorte!'],
-    neide: ['Ai, que mesa bonita! Quem quer bolo?', 'Cheguei, meus amores!'], ze: ['Chegou o terror da mesa!', 'Fica esperto, que hoje tem blefe.'],
-    pave: ['É pavê ou pacumê?', 'Sabe por que o baralho foi ao médico? Tava com as cartas marcadas!'], ademar: ['No meu tempo isso aqui era a dinheiro...'],
-    bia: ['GG, bora!', 'Partiu ranqueada.'], lima: ['Vamos com seriedade, pessoal.'], ruth: ['Vou mandar áudio pro grupo contando tudo!'], juju: ['Bola no pé e carta na mão!'],
+    _: ['Boa noite, gente!', 'Bora jogar.', 'Opa, cheguei.', 'E aí, pessoal?', 'Vamos nessa.'],
+    neide: ['Boa noite, meus amores!'], ze: ['Hoje eu vim pra ganhar.'], pave: ['Boa noite! Trouxe as piadas.'],
+    ademar: ['Boa noite, rapaziada.'], bia: ['Bora!'], lima: ['Boa noite a todos.'], ruth: ['Oi, gente!'], juju: ['Bora que bora!'],
   },
   win: {
-    _: ['Toma!', 'É isso aí!', 'Vem pro papai!', 'Fácil, fácil!'],
-    neide: ['Ai, que vergonha... ganhei de novo!', 'A vó ainda dá caldo!'], ze: ['Falei que era blefe? Não era não!', 'Aprende com o mestre!'],
-    pave: ['Ganhei! E esse foi o pavê, porque pacumê é depois.'], ademar: ['Experiência, meu filho. Experiência.'], bia: ['EZ!', 'Clutch!'],
-    lima: ['Conforme o planejado.'], ruth: ['Já vou printar e mandar no grupo!'], juju: ['GOOOOL!', 'Golaço!'],
+    _: ['Boa!', 'Isso!', 'Essa foi minha.', 'Aí sim.', 'Vem!'],
+    neide: ['Ai, ganhei!', 'A vó ainda joga, viu?'], ze: ['Falei que dava.'], pave: ['Hoje tá bom, hein?'],
+    ademar: ['Experiência, meu filho.'], bia: ['Ez.'], lima: ['Como eu calculei.'], ruth: ['Ah, eu mereci essa!'], juju: ['Golaço!'],
   },
   lose: {
-    _: ['Ah, não!', 'Isso foi roubado!', 'Quem deu essas cartas?'],
-    neide: ['Ai, minha pressão...'], ze: ['Era pra ser blefe, juro!'], pave: ['Perdi... igual pavê sem colher.'], ademar: ['Meu Deus do céu...'],
-    bia: ['Lag! Foi lag!'], lima: ['Isso é estatisticamente improvável.'], ruth: ['Nem vou contar pro grupo essa...'], juju: ['Juiz ladrão!'],
+    _: ['Ah, não…', 'Putz.', 'Essa doeu.', 'Faz parte.', 'Pô…'],
+    neide: ['Ai, minha pressão…'], ze: ['Próxima é minha.'], pave: ['Bom, ninguém é perfeito.'], ademar: ['Ô, meu Deus…'],
+    bia: ['Mano…'], lima: ['Era improvável, mas aconteceu.'], ruth: ['Ah, gente, não!'], juju: ['Ah, juiz!'],
   },
   bluff: {
-    _: ['Aumenta aí!', 'Duvido você pagar.', 'Hoje eu tô inspirado.'],
-    ze: ['Tô com as nuts, confia.', 'Pode pagar, pode...'], neide: ['A vó tá com carta boa, viu?'], bia: ['Tá com medinho?'], pave: ['Pago pra ver e pago o pavê!'],
+    _: ['Aumento.', 'Vai pagar?', 'Hmm, tô bem.'],
+    ze: ['Pode pagar, pode…'], neide: ['A vó tá com coisa boa.'], bia: ['Tá com medo?'],
   },
   allin: {
-    _: ['ALL-IN!', 'VAI TUDO!', 'É tudo ou nada!'],
-    ze: ['TUDO! E não é blefe... ou é?'], neide: ['Vou com a aposentadoria toda!'], ademar: ['Lá se vai a pensão!'], bia: ['YOLO!'], juju: ['Chute pro gol!'],
+    _: ['Tudo!', 'Vou com tudo.', 'All-in.'],
+    ze: ['Tudo. Vai encarar?'], neide: ['Ai, vou com tudo!'], bia: ['Vai tudo!'],
   },
   bust: {
-    _: ['Quebrei...', 'Fui de base.', 'Acabou pra mim.'],
-    neide: ['Vou fazer um cafezinho enquanto isso.'], ze: ['Eu volto. E volto pior.'], ademar: ['Vou ver a novela.'], bia: ['F no chat.'],
+    _: ['Quebrei.', 'Acabou pra mim.', 'Fui.'],
+    neide: ['Vou fazer um cafezinho.'], ze: ['Eu volto.'], ademar: ['Bom, vou assistir.'],
   },
   hit: {
-    _: ['AI!', 'Ei! Respeita!', 'Que isso?!', 'Covardia!'],
-    neide: ['Ai, meu penteado!'], ze: ['Vai ter volta!'], pave: ['Isso foi um pavê na cara!'], ademar: ['Na minha idade?!'], bia: ['Reportado!'],
-    lima: ['Vou processar.'], ruth: ['Vou mandar no grupo da família!'], juju: ['Cartão vermelho!'],
+    _: ['Ai!', 'Ei!', 'Pô, sério?', 'Isso dói!'],
+    neide: ['Ai, meu cabelo!'], ze: ['Vai ter volta.'], ademar: ['Na minha idade?'], bia: ['Ei!'], juju: ['Falta!'],
   },
-  love: { _: ['Ai, que fofo!', 'Obrigado, meu bem!', 'Assim eu fico sem graça...'] },
+  love: { _: ['Ai, que fofo!', 'Obrigado!', 'Ah, valeu!'] },
   oops: {
-    _: ['Ops...', 'Essa não era pra ganhar!', 'Ai, não queria essa!'],
-    pave: ['Fiz sem querer, igual piada ruim.'], neide: ['Ganhei sem querer, desculpa!'],
+    _: ['Ops…', 'Ih, essa eu não queria.', 'Ai, não era pra fazer.'],
+    neide: ['Ai, desculpa!'],
   },
-  bet0: { _: ['Zero. Hoje eu só observo.', 'Não faço nenhuma!', 'Zerinho.'] },
-  betHi: { _: ['Vou fazer todas!', 'Pode anotar: faço tudo!', 'Hoje é meu dia!'] },
-  forehead: { _: ['Que carta é essa na minha testa?', 'Tá todo mundo rindo de mim?', 'Hmm... tô sentindo um três.'] },
-  maumau: { _: ['MAU-MAU!', 'MAU-MAAAU!', 'Ó o mau-mau aqui!'] },
-  caught: { _: ['PEGUEI! Compra duas!', 'Esqueceu de falar! Compra!', 'Pegou, pegou!'] },
-  plus2: { _: ['Compra duas, meu bem!', 'Toma duas!', 'Mais duas pra coleção!'] },
-  skip: { _: ['Pula! Vai esperar!', 'Hoje não, querido!'] },
-  reverse: { _: ['Volta tudo!', 'Inverte!', 'Dá ré!'] },
-  wild: { _: ['Curinga! Agora é do meu jeito.', 'Muda tudo!'] },
+  bet0: { _: ['Zero.', 'Nenhuma.', 'Essa eu passo.'] },
+  betHi: { _: ['Faço todas.', 'Vou buscar todas.', 'Hoje dá.'] },
+  forehead: { _: ['Que carta é essa?', 'Tão rindo de quê?', 'Hmm…'] },
+  maumau: { _: ['Mau-mau!', 'Mau-mau!', 'Última!'] },
+  caught: { _: ['Esqueceu! Compra!', 'Peguei! Compra duas.', 'Não falou mau-mau!'] },
+  plus2: { _: ['Compra duas.', 'Toma duas.', 'Mais duas.'] },
+  skip: { _: ['Pula!', 'Passou a vez.'] },
+  reverse: { _: ['Volta!', 'Inverte.'] },
+  wild: { _: ['Curinga.', 'Troca o naipe.'] },
   doubt: {
-    _: ['DUVIDO!', 'Duvido! Mostra aí!', 'Isso aí é mentira!', 'Vira essas cartas!'],
-    neide: ['Ai, meu filho, duvido!', 'A vó não cai nessa!'], ze: ['DUVIDO! Conheço um blefe de longe.'], pave: ['Duvido e dou o pavê!'],
-    lima: ['Estatisticamente, duvido.'], ruth: ['Duvido! E vou contar pro grupo!'], bia: ['Sus! Duvido!'], juju: ['Impedimento! Duvido!'],
+    _: ['Duvido!', 'Duvido. Mostra.', 'Hmm, duvido.', 'Vira aí!'],
+    neide: ['Ai, duvido!'], ze: ['Duvido. Isso é blefe.'], lima: ['Duvido.'], bia: ['Sus. Duvido.'],
   },
-  liar: { _: ['MENTIROSO!', 'Pegou! Leva tudo!', 'Eu sabia!', 'Ahá! Mentira!'] },
-  honest: { _: ['Era verdade, ó!', 'Duvidou e se deu mal!', 'Confia em mim da próxima vez!', 'Toma a pilha toda!'] },
-  pile: { _: ['Ai, a pilha toda…', 'Lá vem carta…', 'Não acredito!', 'Vou precisar de uma mão maior.'], neide: ['Ai, minha artrite com essa mão toda!'], ze: ['Faz parte do plano…'] },
+  liar: { _: ['Mentiroso!', 'Eu sabia!', 'Pegou!', 'Leva tudo!'] },
+  honest: { _: ['Era verdade!', 'Duvidou errado.', 'Pode levar.'] },
+  pile: { _: ['Ai, a pilha toda…', 'Putz.', 'Lá vem carta…'], neide: ['Ai, quanta carta!'] },
+  // tabuleiro
+  check: { _: ['Xeque.', 'Xeque!', 'Olha o rei aí.'] },
+  crown: { _: ['Dama!', 'Virou dama.', 'Agora eu tenho dama.'] },
   // dominó
-  knock: { _: ['Passo.', 'Toc toc… passo.', 'Não tenho.', 'Pode ir.'], neide: ['Passo, meu filho.'], ademar: ['Passo. No meu tempo tinha peça.'], bia: ['Skip.'], juju: ['Bola pra frente, passo.'] },
+  knock: { _: ['Passo.', 'Toc toc.', 'Não tenho.'], neide: ['Passo, meu filho.'] },
   slam: {
-    _: ['BATI!', 'Bati, cabou!', 'Toma essa!', 'Pode contar os pontos!'],
-    ademar: ['BATI! Quarenta anos de praça!'], neide: ['Bati! A vó ainda manda!'], pave: ['Bati e ainda sobrou pavê!'], ze: ['Bati. Tava escrito.'],
+    _: ['Bati!', 'Batida!', 'Bati, conta aí.'],
+    ademar: ['Bati!'], neide: ['Bati, gente!'],
   },
   // caxeta
-  gift: { _: ['Essa eu quero!', 'Obrigado pelo presente!', 'Ó, caiu do céu!', 'Vou levar, viu?'], neide: ['Essa a vó aproveita!'], ze: ['Valeu, parceiro… sem querer.'] },
-  out: { _: ['Tô fora…', 'Fui eliminado, mas volto!', 'Ai, acabaram meus pontos.', 'Me enterra que eu tô morto.'], ademar: ['No meu tempo eu ganhava.'], bia: ['Rage quit mental.'] },
-  carroca: { _: ['Carroção na mesa!', 'Lá vai a carroça!', 'Olha o tamanho dessa!'], ademar: ['Carroça de sena, respeita!'] },
-  lock: { _: ['Trancou!', 'Fechou o jogo!', 'Ninguém joga mais nada!'], lima: ['Matematicamente trancado.'] },
-  partner: { _: ['Boa, parceiro!', 'Isso, parceira!', 'É nós!', 'Tamo junto!'], ademar: ['Esse é dos meus!'], juju: ['Tabelinha perfeita!'] },
+  gift: { _: ['Essa eu quero!', 'Opa, valeu!', 'Vou levar.'], neide: ['Essa a vó aproveita!'] },
+  out: { _: ['Tô fora.', 'Acabou pra mim.', 'Fui.'] },
+  carroca: { _: ['Carroça!', 'Lá vai a carroça.'] },
+  lock: { _: ['Trancou!', 'Fechou o jogo.'] },
+  partner: { _: ['Boa, parceiro!', 'Isso!', 'Boa!', 'Tamo junto.'], juju: ['Tabelinha!'] },
 };
 
+// Não repete a última fala do mesmo tipo de cada personagem.
+const lastSaid = new Map();
 export function say(ch, kind, tgtName) {
   const set = L[kind] || L.hello;
-  const pool = (set[ch] && Math.random() < 0.7) ? set[ch] : set._;
-  return pick(pool).replace('{a}', tgtName || 'você');
+  const pool = (set[ch] && Math.random() < 0.35) ? set[ch] : set._;
+  const key = `${ch}:${kind}`;
+  let line = pick(pool);
+  if (pool.length > 1 && line === lastSaid.get(key)) line = pick(pool.filter(x => x !== line));
+  lastSaid.set(key, line);
+  return line.replace('{a}', tgtName || 'você');
 }
 
 // Bot desconhecido no CAST (ex.: humano que saiu e virou bot) usa uma voz neutra.

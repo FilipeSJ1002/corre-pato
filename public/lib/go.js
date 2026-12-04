@@ -226,7 +226,7 @@ function doPlay(room, i, now) {
   g.last = { i, pass: false, id: g.moves, col, taken: q.taken };
   g.log.push(`${col === BLACK ? '⚫' : '⚪'} ${coord(q.n, i)}${q.taken.length ? ` (+${q.taken.length})` : ''}`);
   if (g.log.length > 400) g.log.shift();
-  if (q.taken.length >= 3) { fx(room, { k: 'stamp', t: `CAPTUROU ${q.taken.length}!`, small: true }); talk(room, seat, 'win', 'brag', 400, 0.6); talk(room, 1 - seat, 'hit', 'sad', 1200, 0.5); }
+  if (q.taken.length >= 3) { fx(room, { k: 'stamp', t: `CAPTUROU ${q.taken.length}!`, small: true }); talk(room, seat, 'win', 'brag', 400, 0.6); talk(room, 1 - seat, 'lose', 'sad', 1200, 0.5); }
   next(room, now);
 }
 export const coord = (n, i) => 'ABCDEFGHJKLMNOPQRST'[i % n] + (n - ((i / n) | 0));

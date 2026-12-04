@@ -2,6 +2,7 @@
 // tapa na mesa, pato, sons, voz) na hora marcada. Caras, sons e voz vêm do protótipo.
 import { esc, clock, toast } from './ui.js';
 import { createThrows } from './fun.js';
+import { allowLine, allowVoice, resetChatter } from './chatter.js';
 
 const SUIT = { c: '♣︎', h: '♥︎', s: '♠︎', d: '♦︎' };
 const ORDER = '4567QJKA23';
@@ -46,7 +47,7 @@ const MOOD={shout:[.55,1.3],mock:[.25,1.18],brag:[.15,1.08],sad:[-.25,.82],norma
 // Voz: gritos (truco, seis, desce, corro) têm prioridade; conversa fiada não atropela fala nenhuma.
 let sayUntil=0,sayPri=0;
 function speak(txt,i,mood='normal',pri=1){
- if(!soundOn||!window.speechSynthesis)return;
+ if(!soundOn||!window.speechSynthesis||!allowVoice(pri))return;
  try{
   const now=Date.now(),busy=(speechSynthesis.speaking||speechSynthesis.pending)&&now<sayUntil;
   if(busy&&(pri<sayPri||(pri===sayPri&&pri<3)))return;
@@ -142,6 +143,7 @@ function tally(n) {
 }
 
 export function mount(root, ctx) {
+  resetChatter();
   root.innerHTML = `<div class="tr">
  <div class="wrap">
   <div>
@@ -229,6 +231,7 @@ export function mount(root, ctx) {
   const PRI = { shout: 3, mock: 2, sad: 2, brag: 1, normal: 1 };
   function bubble(i, t, kind, mood) {
     const pri = i === 4 ? 1 : PRI[mood] || 1;
+    if (!allowLine(i, pri, { narrator: i === 4, human: i < 4 && V?.seats?.[i] && !V.seats[i].bot })) return false;
     const live = Object.entries(bub).filter(([j]) => +j !== i);
     if (live.length >= 2) {
       const worst = live.sort((a, b) => a[1].pri - b[1].pri || a[1].at - b[1].at)[0];

@@ -117,7 +117,7 @@ function pass(room, now) {
   g.knownNo[s].sort();
   g.passes++;
   fx(room, { k: 'pass', s });
-  talk(room, s, 'knock', 'sad', 150, 0.45);
+  talk(room, s, 'knock', 'sad', 150, 0.2);
   log(g, `${seatName(room, s)} passou`);
   g.turn = (s + 1) % 4;
   beginTurn(room, now, 300);

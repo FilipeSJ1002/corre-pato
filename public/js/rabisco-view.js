@@ -29,7 +29,7 @@ export function mount(root, ctx) {
   const tool = { c: 0, w: 1, erase: false };
   let cur = null; const pending = [];
   const rowEl = s => q('rbPlayers').querySelector(`[data-seat="${s}"]`);
-  const talk = createTalk(s => rowEl(s));
+  const talk = createTalk(s => rowEl(s), { info: true });
 
   // ---------- desenho ----------
   function line(pts, c, w) {

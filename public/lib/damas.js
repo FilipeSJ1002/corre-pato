@@ -177,8 +177,8 @@ function play(room, m, now) {
   const key = posKey(g.pos);
   g.reps[key] = (g.reps[key] || 0) + 1;
   if (g.offer === 1 - seat) g.offer = null;
-  if (m.caps.length >= 2) { fx(room, { k: 'stamp', t: m.caps.length >= 3 ? `COMEU ${m.caps.length}!` : 'DUPLA!', small: m.caps.length < 3 }); talk(room, seat, 'win', 'brag', 500, 0.6); talk(room, 1 - seat, 'hit', 'sad', 1300, 0.5); }
-  if (crowned) { fx(room, { k: 'stamp', t: 'DAMA!', small: true }, m.caps.length >= 2 ? 1200 : 0); talk(room, seat, 'bluff', 'shout', 400, 0.5); }
+  if (m.caps.length >= 2) { fx(room, { k: 'stamp', t: m.caps.length >= 3 ? `COMEU ${m.caps.length}!` : 'DUPLA!', small: m.caps.length < 3 }); talk(room, seat, 'win', 'brag', 500, 0.6); talk(room, 1 - seat, 'lose', 'sad', 1300, 0.5); }
+  if (crowned) { fx(room, { k: 'stamp', t: 'DAMA!', small: true }, m.caps.length >= 2 ? 1200 : 0); talk(room, seat, 'crown', 'brag', 400, 0.5); }
   if (!legalMoves(g.pos).length) return finish(room, seat, 'block', g.pos.b.some(p => p && colorOf(p) === g.pos.turn) ? `${seatName(room, 1 - seat)} ficou trancado, sem jogada` : `${seatName(room, seat)} tomou todas as peças`, g.pos.b.some(p => p && colorOf(p) === g.pos.turn) ? 'TRANCOU!' : 'LIMPOU!');
   if (g.pos.km >= 40) return finish(room, null, 'kings', 'Empate: 20 lances de damas sem captura', 'EMPATE!');
   if (g.reps[key] >= 3) return finish(room, null, 'rep', 'Empate por repetição', 'EMPATE!');

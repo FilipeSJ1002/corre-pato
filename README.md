@@ -37,6 +37,7 @@ Pra deixar tudo mais engraçado:
 - **Arremessos**: clique na cara de alguém e jogue tomate, chinelo, ovo, pão de queijo, rosa ou beijo. Bot revida.
 - **Visão 3D**: a mesa deita em perspectiva, cartas viram em 3D e a câmera treme nos momentos grandes (botão 3D na barra).
 - **Arte ilustrada** (gerada com IA e otimizada em `public/img/`): cidade de Patópolis e a carta de Fofoca, as quatro bases do Ludo (ninho, lagoa, lago e terreiro), cômodos da casa da vó, vila de noite e de dia, mar, madeira, feltro, verso das cartas e o ícone do app.
+- **Falas dos bots** 💬: os bots comentam de vez em quando (cada um descansa uns segundos entre um comentário e outro) e a voz fica pros gritos do jogo, como truco e stop. O botão 💬 na barra troca entre isso, 🗨️ só texto (sem voz) e 🤐 bots calados (só os avisos que fazem parte do jogo).
 - **Música de fundo** 🎵 (começa desligada): bossa de boteco nos jogos de cartas, forró pé de serra no tabuleiro e na festa, suspense na Cidade Dorme e no Mistério. É sintetizada na hora (sem arquivo de áudio), funciona offline e abaixa sozinha quando o chat de voz está ligado.
 - **App instalável (PWA)**: botão *Instalar o app* no menu (no iPhone: Compartilhar → Adicionar à Tela de Início). Instalado, abre em tela cheia e **joga contra bots mesmo sem internet**.
 
@@ -106,6 +107,7 @@ public/
   js/penaltis-view.js   tela dos Pênaltis 3D (estádio, pato goleiro, mira e medidor de força)
   js/table.js           peças comuns das mesas de desenho
   js/fun.js             arremessos, balões com voz, câmera e 3D
+  js/chatter.js         quanto os bots falam (descanso entre falas, voz só nos gritos, botão 💬)
   js/toons.js           gerador das caras (SVG)
   js/editor.js          editor de personagem
   js/voice.js           chat de voz (chamadas WebRTC entre os jogadores)

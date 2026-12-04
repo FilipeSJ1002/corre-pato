@@ -20,7 +20,7 @@ export function mount(root, ctx) {
   const q = id => root.querySelector('#' + id);
   let V = null, G = null, me = -1, lastFx = null, peek = false, lastNarr = '', dead = false, lastPhase = '';
   const seatEl = s => q('cdRing')?.querySelector(`[data-seat="${s}"]`);
-  const talk = createTalk(s => seatEl(s));
+  const talk = createTalk(s => seatEl(s), { info: true });
 
   function layout(n) {
     const pos = [], meIdx = me >= 0 ? me : 0;
