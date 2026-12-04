@@ -25,6 +25,7 @@ import * as damas from './damas.js';
 import * as go from './go.js';
 import { rid, cleanName, isAuto, seatName, fail, STALE_MS } from './util.js';
 import { THROWABLES, CAST, cleanAv, say as castSay } from './cast.js';
+import { PHRASES, botReply } from './phrases.js';
 
 export const GAMES = { poker, truco, palpite, maumau, ludo, naval, cidade, misterio, magnata, rabisco, stop, duvido, domino, palito, caxeta, xadrez, damas, go, velha, forca, basquete, penaltis };
 export const REACTIONS = ['👏', '😂', '😱', '😡', '🤔', '🔥'];
@@ -124,6 +125,21 @@ export function handle(room, msg, now = Date.now()) {
       const e = REACTIONS.includes(msg.e) ? msg.e : null;
       if (e) { feedPush(room, { kind: 'react', pid, seat, e, t: now }); nightOf(room, 'p:' + pid, me.name).cheers++; changed = true; }
       break;
+    }
+    case 'chat': {
+      const i = Number.isInteger(msg.i) && msg.i >= 0 && msg.i < PHRASES.length ? msg.i : -1;
+      if (i < 0) fail('Frase inválida');
+      if (now - (me.chatAt || 0) < 1500) break; // sem metralhadora de frase
+      me.chatAt = now;
+      feedPush(room, { kind: 'chat', pid, seat, name: me.name, i, t: now });
+      // um bot da mesa às vezes responde (no máximo uma resposta por frase)
+      const bots = room.seats.map((b, j) => (b && b.bot ? j : -1)).filter(j => j >= 0);
+      const r = bots.length && Math.random() < 0.45 ? botReply(i) : -1;
+      if (r >= 0) {
+        const b = bots[Math.random() * bots.length | 0];
+        feedPush(room, { kind: 'chat', seat: b, name: seatName(room, b), i: r, bot: 1, t: now + 1300 + (Math.random() * 900 | 0) });
+      }
+      changed = true; break;
     }
     case 'throw': {
       const to = +msg.to, item = THROWABLES.find(x => x.id === msg.item);

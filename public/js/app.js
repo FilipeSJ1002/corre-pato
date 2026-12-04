@@ -4,6 +4,7 @@ import { newCode, normCode } from '../lib/util.js';
 import { HostSession, GuestSession, store } from './net.js';
 import { QUICK, QuickPost } from './quick.js';
 import { chatter } from './chatter.js';
+import { GROUPS, STICKERS, PHRASES } from '../lib/phrases.js';
 import { $, esc, toast, confirmDialog, initials, clock } from './ui.js';
 import * as pokerView from './poker-view.js';
 import * as trucoView from './truco-view.js';
@@ -30,7 +31,7 @@ import * as goView from './go-view.js';
 import { toon } from './toons.js';
 import { LOOKS, lookOf, cleanLook } from '../lib/cast.js';
 import { openEditor } from './editor.js';
-import { applyCam, toggleCam, camMode } from './fun.js';
+import { applyCam, toggleCam, camMode, showChat } from './fun.js';
 import { createVoice } from './voice.js';
 import { nightHtml } from './night.js';
 import { music } from './music.js';
@@ -264,8 +265,24 @@ function onView(v) {
   voice.update(v);
 }
 
+// Frase rápida: balão na cara de quem mandou (no lobby, aviso no canto). Resposta de bot respeita o "bots calados".
+function chatShow(f) {
+  if (!view) return;
+  if (f.bot && chatter.level === 'nada') return;
+  if (view.status === 'lobby' || !gameUI) toast(`${f.name}: ${PHRASES[f.i] || ''}`);
+  else showChat(f);
+}
 function feedToasts(v) {
   for (const f of v.feed) {
+    if (f.kind === 'chat') {
+      const key = `chat:${f.t}:${f.seat}:${f.pid || ''}:${f.i}`;
+      if (seenFeed.has(key)) continue;
+      seenFeed.add(key);
+      const wait = clock.toLocal(f.t) - Date.now();
+      if (wait < -4000) continue;
+      setTimeout(() => chatShow(f), Math.max(30, wait));
+      continue;
+    }
     if (f.kind !== 'join' && f.kind !== 'leave' && f.kind !== 'game') continue;
     const key = `${f.kind}:${f.name}:${f.t}`;
     if (seenFeed.has(key)) continue;
@@ -313,7 +330,6 @@ function renderBar(v) {
     r.hidden = false;
   } else { r.hidden = true; r.dataset.kind = ''; }
   $('sndBtn').textContent = trucoView.sound.on ? '🔊' : '🔈';
-  showTalkBtn();
   $('camBtn').setAttribute('aria-pressed', camMode() === '3d');
   $('camBtn').hidden = FLAT.has(v.game); // jogos de papel não têm mesa pra deitar em 3D
   const banner = $('banner');
@@ -340,12 +356,43 @@ $('sndBtn').onclick = () => {
   $('sndBtn').textContent = on ? '🔊' : '🔈';
   $('sndBtn').setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
 };
-function showTalkBtn() {
-  $('talkBtn').textContent = chatter.icon;
-  $('talkBtn').title = chatter.label;
-  $('talkBtn').setAttribute('aria-label', chatter.label);
+// ---------- frases rápidas ----------
+let qp = null;
+function closePhrases() { qp?.remove(); qp = null; }
+function openPhrases(btn) {
+  if (qp) { closePhrases(); return; }
+  const lv = chatter.level;
+  qp = document.createElement('div');
+  qp.className = 'qp';
+  qp.setAttribute('role', 'dialog');
+  qp.setAttribute('aria-label', 'Frases rápidas');
+  qp.innerHTML = `<div class="qp-st">${STICKERS.map(e => `<button data-i="${PHRASES.indexOf(e)}" aria-label="Figurinha ${e}">${e}</button>`).join('')}</div>`
+    + GROUPS.map(([g, list]) => `<div class="qp-g"><b>${g}</b><div>${list.map(t => `<button data-i="${PHRASES.indexOf(t)}">${esc(t)}</button>`).join('')}</div></div>`).join('')
+    + `<div class="qp-bots"><span>Bots:</span>${[['normal', '🗣️ falam'], ['texto', '💭 só texto'], ['nada', '🤐 calados']].map(([k, t]) => `<button data-lv="${k}" aria-pressed="${k === lv}">${t}</button>`).join('')}</div>`;
+  const r = btn.getBoundingClientRect();
+  if (innerWidth > 640) { qp.style.top = r.bottom + 8 + 'px'; qp.style.right = Math.max(10, innerWidth - r.right) + 'px'; }
+  qp.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.lv) {
+      chatter.set(b.dataset.lv);
+      qp.querySelectorAll('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lv === chatter.level));
+      toast(chatter.label);
+      return;
+    }
+    send('chat', { i: +b.dataset.i });
+    closePhrases();
+  };
+  document.body.append(qp);
+  setTimeout(() => addEventListener('pointerdown', outsidePhrases), 0);
 }
-$('talkBtn').onclick = () => { chatter.cycle(); showTalkBtn(); toast(chatter.label); };
+function outsidePhrases(e) {
+  if (!qp) { removeEventListener('pointerdown', outsidePhrases); return; }
+  if (qp.contains(e.target) || e.target.closest('[data-phrases]')) return;
+  closePhrases(); removeEventListener('pointerdown', outsidePhrases);
+}
+document.querySelectorAll('[data-phrases]').forEach(b => { b.onclick = () => openPhrases(b); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closePhrases(); });
 $('camBtn').onclick = () => { const m = toggleCam(); $('camBtn').setAttribute('aria-pressed', m === '3d'); if (view && gameUI) gameUI.update(view); };
 $('banner').addEventListener('click', e => {
   if (e.target.id === 'backBtn') send('back');

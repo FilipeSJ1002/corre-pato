@@ -31,6 +31,13 @@ export const chatter = {
   get level() { return level; },
   get icon() { return ICON[level]; },
   get label() { return LABEL[level]; },
+  set(lv) {
+    if (!LEVELS.includes(lv)) return level;
+    level = lv;
+    try { localStorage.setItem(KEY, level); } catch { /* sem armazenamento */ }
+    if (level !== 'normal') { try { speechSynthesis.cancel(); } catch { /* sem voz */ } }
+    return level;
+  },
   cycle() {
     level = LEVELS[(LEVELS.indexOf(level) + 1) % LEVELS.length];
     try { localStorage.setItem(KEY, level); } catch { /* sem armazenamento */ }

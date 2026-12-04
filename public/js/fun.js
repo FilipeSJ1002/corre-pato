@@ -1,5 +1,6 @@
 // Diversão compartilhada por todos os jogos: arremessos, balões com voz, câmera e visão 3D.
 import { THROWABLES } from '../lib/cast.js';
+import { PHRASES, isSticker } from '../lib/phrases.js';
 import { sfx, speak } from './truco-view.js';
 import { allowLine, expectReply, resetChatter } from './chatter.js';
 import { clock, esc } from './ui.js';
@@ -55,10 +56,40 @@ export function createTalk(getAnchor, { info = false } = {}) {
   };
 }
 
+// ---- frases rápidas: balão em cima da cara de quem mandou ----
+// O jogo aberto empresta a função que acha a cara de cada lugar (a mesma dos arremessos).
+let faceOf = null;
+let chatLayer = null;
+export function showChat(f) {
+  const text = PHRASES[f.i];
+  if (!text) return;
+  if (!chatLayer || !chatLayer.isConnected) { chatLayer = document.createElement('div'); chatLayer.className = 'chat-layer'; document.body.append(chatLayer); }
+  const el = f.seat >= 0 && faceOf ? faceOf(f.seat) : null;
+  const r = el && el.getBoundingClientRect();
+  const visible = r && r.width && r.bottom > 0 && r.top < innerHeight;
+  const b = document.createElement('div');
+  const big = isSticker(f.i);
+  b.className = `chat-bub${big ? ' sticker' : ''}${visible ? '' : ' loose'}`;
+  b.innerHTML = `${visible ? '' : `<small>${esc(f.name || '')}</small>`}<span>${esc(text)}</span>`;
+  if (visible) {
+    const x = Math.min(innerWidth - 70, Math.max(70, r.left + r.width / 2));
+    const below = r.top < 90; // cara colada no topo: o balão sai por baixo
+    b.style.left = x + 'px';
+    b.style.top = (below ? r.bottom + 10 : r.top - 10) + 'px';
+    if (below) b.classList.add('below');
+  }
+  chatLayer.querySelectorAll('.chat-bub').forEach(o => { if (o.dataset.seat === String(f.seat)) o.remove(); });
+  b.dataset.seat = f.seat;
+  chatLayer.append(b);
+  sfx(big ? 'pop' : 'ding');
+  setTimeout(() => b.remove(), big ? 2400 : 2900);
+}
+
 // ---- arremessos ----
 // opts: anchor(seat) → elemento da cara; onHit(seat, nice, line); send(op, data); stage (elemento para tremer).
 export function createThrows({ anchor, onHit, send, stage }) {
   const seen = new Set();
+  faceOf = anchor;
   let menu = null, timers = [];
   const layer = document.createElement('div');
   layer.className = 'throw-layer';
@@ -137,6 +168,6 @@ export function createThrows({ anchor, onHit, send, stage }) {
         if (wait > 20) timers.push(setTimeout(() => fly(f), wait)); else fly(f);
       }
     },
-    destroy() { closeMenu(); timers.forEach(clearTimeout); layer.remove(); },
+    destroy() { closeMenu(); timers.forEach(clearTimeout); layer.remove(); if (faceOf === anchor) faceOf = null; },
   };
 }

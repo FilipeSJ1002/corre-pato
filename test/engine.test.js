@@ -18,6 +18,7 @@ import * as BQ from '../public/lib/basquete.js';
 import * as PK from '../public/lib/penaltis.js';
 import * as DM from '../public/lib/damas.js';
 import * as GO from '../public/lib/go.js';
+import { PHRASES } from '../public/lib/phrases.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -1237,6 +1238,27 @@ check('pênaltis: tempo estourado escolhe no automático e conta falta', () => {
   now = g.deadline; tick(room, now);
   assert.equal(g.phase, 'show'); assert.equal(g.kicks.length, 1);
   assert.ok(Object.values(room.players).every(p => p.strikes === 1));
+});
+
+check('frases rápidas: só da lista, sem metralhadora, e bot responde às vezes', () => {
+  let now = 96_000_000;
+  const { room, pid, token } = createRoom({ code: 'FRAS', game: 'truco', name: 'Ana', offline: false, now });
+  handle(room, { op: 'fillBots', pid, token }, now);
+  assert.throws(() => handle(room, { op: 'chat', pid, token, i: 999 }, now), /Frase inválida/);
+  assert.throws(() => handle(room, { op: 'chat', pid, token, i: 'oi' }, now), /Frase inválida/);
+  handle(room, { op: 'chat', pid, token, i: PHRASES.indexOf('Boa!') }, now);
+  handle(room, { op: 'chat', pid, token, i: PHRASES.indexOf('Kkkkk') }, now + 300); // rápido demais: ignora
+  const mine = room.feed.filter(f => f.kind === 'chat' && !f.bot);
+  assert.equal(mine.length, 1); assert.equal(mine[0].name, 'Ana'); assert.equal(mine[0].seat, 0);
+  let replies = 0;
+  for (let k = 0; k < 40; k++) {
+    now += 2000;
+    handle(room, { op: 'chat', pid, token, i: PHRASES.indexOf('Boa partida!') }, now);
+    const r = room.feed.filter(f => f.kind === 'chat' && f.bot && f.t > now + 1200);
+    if (r.length) { replies++; assert.ok(['Boa partida!', '👏'].includes(PHRASES[r[0].i])); assert.ok(room.seats[r[0].seat].bot); }
+  }
+  assert.ok(replies > 5 && replies < 35, `respostas de bot: ${replies}`);
+  assert.ok(viewFor(room, pid, now).feed.some(f => f.kind === 'chat'));
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }
