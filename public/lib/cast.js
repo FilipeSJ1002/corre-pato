@@ -142,6 +142,13 @@ const L = {
   carroca: { _: ['Carroça!', 'Lá vai a carroça.'] },
   lock: { _: ['Trancou!', 'Fechou o jogo.'] },
   partner: { _: ['Boa, parceiro!', 'Isso!', 'Boa!', 'Tamo junto.'], juju: ['Tabelinha!'] },
+  // brinquedos (barril, tubarão, pescaria)
+  risk: { _: ['Ai, ai…', 'Vai essa.', 'Seja o que Deus quiser.', 'Tô suando.'], neide: ['Ai, meu coração!'], ze: ['Tô tranquilo. Juro.'] },
+  phew: { _: ['Ufa!', 'Passou.', 'Tô vivo.'], ademar: ['Ainda não foi dessa vez.'] },
+  popped: { _: ['Ah, não!', 'Logo eu?', 'Que susto!'], ze: ['Isso foi armação.'], neide: ['Quase morri do coração!'] },
+  brave: { _: ['Mais um.', 'Vou de novo.', 'Coragem!'] },
+  fish: { _: ['Peguei!', 'Esse é meu.', 'Fisgou!'], ademar: ['No meu tempo era maior.'] },
+  gold: { _: ['Dourado!', 'Esse vale ouro.'], bia: ['Brilhou!'] },
 };
 
 // Não repete a última fala do mesmo tipo de cada personagem.

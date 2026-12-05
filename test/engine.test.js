@@ -21,6 +21,8 @@ import * as GO from '../public/lib/go.js';
 import { PHRASES } from '../public/lib/phrases.js';
 import * as BL from '../public/lib/bilhar.js';
 import * as SN from '../public/lib/sinuca.js';
+import * as BR from '../public/lib/barril.js';
+import * as TB from '../public/lib/tubarao.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -1445,6 +1447,111 @@ check('sinuca: partidas inteiras contra bot e entre 2 pessoas online (com quem s
   const r = games[0], first = r.g.breaker;
   handle(r, { op: 'restart', pid: Object.keys(r.players)[0], token: Object.values(r.players)[0].token }, 99_000_000);
   assert.equal(r.g.breaker, 1 - first); assert.equal(r.g.brk, true);
+});
+
+// ---------- brinquedos de roleta (Pula Barril, Tubarão Dentuço) ----------
+const roletaStep = (room, v, send) => {
+  const g = v.g, me = v.me.seat, R = room.g;
+  assert.ok(R.lives.every(l => l >= 0 && l <= R.maxLives), 'vida fora do lugar');
+  if (R.phase === 'play') {
+    assert.equal(g.trap, -1, 'vazou o furo/dente premiado');
+    assert.equal(JSON.stringify({ ...g, know: null }).includes('"trap":' + R.trap + ','), false, 'trap no view');
+  }
+  if (g.know) assert.deepEqual(g.know, R.know[me], 'conhecimento de outro jogador');
+  if (g.can.poke && Math.random() < 0.3) { const free = g.used.map((u, i) => (u < 0 ? i : -1)).filter(i => i >= 0); send({ t: 'poke', i: free[Math.random() * free.length | 0] }); return; }
+  if (g.can.stop && Math.random() < 0.4) { send({ t: 'stop' }); return; }
+  if (g.can.pick && Math.random() < 0.7) {
+    const free = g.used.map((u, i) => (u < 0 ? i : -1)).filter(i => i >= 0 && !(g.know && g.know.trap === i && free0(g) > 1));
+    send({ t: 'pick', i: free[Math.random() * free.length | 0] });
+  }
+};
+const free0 = g => g.used.filter(u => u < 0).length;
+const checkRoletaEnd = room => {
+  const g = room.g, n = room.seats.length;
+  assert.equal(room.status, 'ended', `partida não terminou: ${g.msg}`);
+  assert.equal(g.phase, 'over');
+  assert.equal(g.ranking.length, n, 'ranking incompleto');
+  assert.deepEqual([...g.ranking].sort(), [...Array(n).keys()], 'ranking repetido');
+  assert.equal(g.ranking[0], g.winner);
+  assert.ok(g.lives[g.winner] > 0, 'vencedor sem vida');
+  g.ranking.slice(1).forEach(s => assert.equal(g.lives[s], 0));
+  assert.deepEqual(g.ranking.slice(1), [...g.out].reverse(), 'ranking fora da ordem de saída');
+};
+
+check('pula barril e tubarão: partidas com bots (3 níveis) e com 2 pessoas online terminam com ranking certo', () => {
+  for (const game of ['barril', 'tubarao']) {
+    for (const lv of ['f', 'm', 'd']) checkRoletaEnd(simGeneric(game, { bots: 3, settings: { lv, lives: 2, size: 4 }, onStep: roletaStep }));
+    checkRoletaEnd(simGeneric(game, { humans: 2, bots: 2, offline: false, timer: 20, settings: { lives: 3, size: 4 }, onStep: roletaStep }));
+    checkRoletaEnd(simGeneric(game, { humans: 3, bots: 3, offline: false, timer: 20, settings: { lives: 1, size: 6 }, onStep: roletaStep }));
+    // quem some: só a primeira pessoa joga, o tempo estoura para a outra
+    checkRoletaEnd(simGeneric(game, { humans: 2, bots: 0, offline: false, timer: 20, settings: { size: 2 }, onStep: (room, v, send) => { if (v.me.seat === 0) roletaStep(room, v, send); } }));
+  }
+});
+
+check('pula barril: um furo por vez, furo ocupado recusado, pato pula e perde vida', () => {
+  let now = 91_000_000;
+  const { room, pid, token } = createRoom({ code: 'BARR', game: 'barril', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'settings', pid, token, settings: { size: 2, lives: 2, timer: 0 } }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g, who = s => (s === 0 ? { pid, token } : { pid: b.pid, token: b.token });
+  const act = (s, a) => handle(room, { op: 'act', ...who(s), a }, now);
+  assert.equal(g.used.length, BR.HOLES);
+  const t = g.turn;
+  assert.throws(() => act(1 - t, { t: 'pick', i: 0 }), /vez/);
+  assert.throws(() => act(t, { t: 'stop' }), /Aperte|inválid/);
+  assert.throws(() => act(t, { t: 'poke', i: 0 }), /inválid/);
+  assert.throws(() => act(t, { t: 'pick', i: 99 }));
+  const safe = [...Array(BR.HOLES).keys()].find(i => i !== g.trap);
+  act(t, { t: 'pick', i: safe });
+  assert.equal(g.turn, 1 - t, 'barril: uma espada por vez');
+  assert.throws(() => act(1 - t, { t: 'pick', i: safe }));
+  act(1 - t, { t: 'pick', i: g.trap });
+  assert.equal(g.phase, 'boom'); assert.equal(g.lives[1 - t], 1);
+  assert.equal(viewFor(room, who(t).pid, now).g.trap, g.last.i, 'mostra o furo depois do pulo');
+  now = g.nextAt; tick(room, now);
+  assert.equal(g.phase, 'play'); assert.ok(g.used.every(u => u < 0), 'barril não esvaziou'); assert.equal(g.turn, 1 - t, 'quem fez pular começa');
+});
+
+check('tubarão: até 3 dentes, parar, estrela de coragem e cutucada só pra quem cutucou', () => {
+  let now = 92_000_000;
+  const { room, pid, token } = createRoom({ code: 'TUBA', game: 'tubarao', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'settings', pid, token, settings: { size: 2, lives: 2, timer: 0 } }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g, who = s => (s === 0 ? { pid, token } : { pid: b.pid, token: b.token });
+  const act = (s, a) => handle(room, { op: 'act', ...who(s), a }, now);
+  const view = s => viewFor(room, who(s).pid, now).g;
+  assert.equal(g.used.length, TB.TEETH);
+  const t = g.turn, o = 1 - t, safe = () => [...Array(TB.TEETH).keys()].filter(i => i !== g.trap && g.used[i] < 0);
+  assert.throws(() => act(t, { t: 'stop' }), /Aperte/);
+  assert.throws(() => act(t, { t: 'poke', i: 0 }), /estrela/);
+  // 3 dentes seguidos: ganha estrela e passa a vez sozinho
+  const [a1, a2, a3] = safe();
+  act(t, { t: 'pick', i: a1 }); act(t, { t: 'pick', i: a2 });
+  assert.equal(g.stars[t], 1, 'estrela por apertar mais de um');
+  act(t, { t: 'pick', i: a3 });
+  assert.equal(g.stars[t], 2, 'cada dente a mais vale uma estrela');
+  assert.equal(g.turn, o, 'passa depois do terceiro');
+  // o outro aperta um e para
+  act(o, { t: 'pick', i: safe()[0] });
+  assert.throws(() => act(o, { t: 'poke', i: safe()[0] }), /começo/);
+  act(o, { t: 'stop' });
+  assert.equal(g.turn, t); assert.equal(g.stars[o], 0, 'um dente só não dá estrela');
+  // cutucada: só quem cutucou sabe
+  const target = g.trap;
+  act(t, { t: 'poke', i: target });
+  assert.equal(g.stars[t], 1, 'cutucada gasta estrela');
+  assert.equal(view(t).know.trap, target);
+  assert.equal(view(o).know.trap, -1, 'vazou a cutucada');
+  assert.equal(JSON.stringify(view(o)).includes('"trap":' + target + ','), false);
+  assert.throws(() => act(t, { t: 'poke', i: safe()[0] }), /começo|estrela/);
+  // mordida
+  act(t, { t: 'pick', i: target });
+  assert.equal(g.phase, 'boom'); assert.equal(g.lives[t], 1);
+  now = g.nextAt; tick(room, now);
+  assert.equal(view(t).know.trap, -1, 'conhecimento zera na rodada nova');
+  assert.ok(g.stars[t] <= TB.STAR_CAP);
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

@@ -1,0 +1,107 @@
+/* Brinquedos: Pula Barril, Tubarão Dentuço e Pescaria */
+.ty{position:relative;max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:8px;height:min(calc(100dvh - 118px),860px);min-height:480px}
+.ty-hud{flex:none;display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:6px}
+.ty-hud[data-n="2"]{--cols:2}.ty-hud[data-n="3"]{--cols:3}.ty-hud[data-n="4"]{--cols:4}.ty-hud[data-n="5"]{--cols:5}.ty-hud[data-n="6"]{--cols:6}
+.ty-card{position:relative;display:flex;align-items:center;gap:7px;padding:5px 8px 5px 5px;border-radius:14px;background:#0f1d17;border:2px solid #ffffff17;color:#fff;min-width:0;transition:border-color .3s,box-shadow .3s,opacity .3s;box-shadow:inset 4px 0 0 var(--sc)}
+.ty-card.turn{border-color:#ffd35c;box-shadow:inset 4px 0 0 var(--sc),0 0 14px #ffd35c55}
+.ty-card.out{opacity:.45;filter:grayscale(.7)}
+.ty-card.me .ty-who b{color:#ffd35c}
+.ty-face{position:relative;flex:none}
+.ty-card .toon{width:40px;height:40px;padding:0;border:0;background:none;border-radius:50%;display:block;cursor:pointer}
+.ty-card .toon svg{width:100%;height:100%;display:block}
+.ty-who{display:flex;flex-direction:column;min-width:0;line-height:1.2;flex:1}
+.ty-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;font-size:13px}
+.ty-who b small{font-weight:600;opacity:.7}
+.ty-info{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
+.ty-lives{letter-spacing:-1px;font-size:11px}
+.ty-clock{font:700 16px/1 'Courier New',monospace;color:#ffd35c;font-style:normal;flex:none}
+.ty-clock:empty{display:none}
+.ty-clock.hurry{color:#ff5a4a;animation:ty-blink .5s steps(2) infinite}
+@keyframes ty-blink{50%{opacity:.35}}
+.ty-stage{position:relative;flex:1;min-height:0;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#3d6f8f,#163246 70%,#0b1b27);touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 18px 40px #000a}
+.ty-scene{position:absolute;inset:0}
+.ty-scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ty-msg{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#000a;color:#fff;font-weight:700;font-size:14px;padding:7px 14px;border-radius:999px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:3}
+.ty-ctl{position:absolute;left:0;right:0;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:3;pointer-events:none;padding:0 12px}
+.ty-ctl>*{pointer-events:auto}
+.ty-ctl .row{justify-content:center}
+.ty-tip{margin:0;background:#000a;color:#fff;font-size:13px;font-weight:600;padding:6px 12px;border-radius:12px;text-align:center;pointer-events:none!important;max-width:100%}
+.ty-tip[hidden]{display:none}
+.ty-big{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;z-index:5;font:400 clamp(44px,10vw,92px)/1 'Lilita One',sans-serif;color:#ffd60a;-webkit-text-stroke:3px #2a1a10;paint-order:stroke fill;text-shadow:0 6px 0 #2a1a10;text-align:center;white-space:nowrap}
+.ty-big small{display:block;font:800 18px/1.3 Outfit,sans-serif;-webkit-text-stroke:0;color:#fff;text-shadow:0 2px 4px #000}
+.ty-big.on{animation:ty-stamp 1.6s cubic-bezier(.2,.9,.3,1.4) both}
+.ty-big.small{font-size:clamp(28px,6vw,48px)}
+@keyframes ty-stamp{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(3deg)}25%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.ty-load{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#fff;font-weight:700}
+.ty .du-over{border-radius:22px}
+.ty-rank{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:5px;text-align:left}
+.ty-rank li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:5px 10px;border-radius:10px;background:#0000000d;box-shadow:inset 4px 0 0 var(--sc)}
+.ty-rank li span{font-weight:800;text-align:center}
+.ty-rank li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ty-rank li em{font-style:normal;font-size:13px;font-weight:700;color:#6b5b4b}
+@media (max-width:640px){
+ .ty{height:min(calc(100dvh - 96px),860px);min-height:440px;gap:6px}
+ .ty-hud{grid-template-columns:repeat(min(var(--cols,3),3),minmax(0,1fr));gap:4px}
+ .ty-card{padding:3px 6px 3px 3px;gap:5px;border-radius:12px}
+ .ty-card .toon{width:32px;height:32px}
+ .ty-who b{font-size:12px}
+ .ty-stage{border-radius:16px}
+ .ty-msg{font-size:12px;top:8px}
+}
+
+/* ---------- Pula Barril ---------- */
+.br .ty-stage{background:radial-gradient(ellipse at 50% 20%,#8fd3f4,#4aa3d8 55%,#1f5f8b)}
+.br-flat{position:absolute;inset:0;isolation:isolate;display:grid;place-items:center;padding:96px 16px 96px}
+.br-body{position:relative;width:min(92%,420px);aspect-ratio:1.15;border-radius:46% 46% 46% 46%/22% 22% 22% 22%;background:repeating-linear-gradient(90deg,#b9783e 0 34px,#7a4720 34px 36px);box-shadow:inset 0 22px 0 -10px #3b3e44,inset 0 -22px 0 -10px #3b3e44,0 14px 30px #0008;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(3,minmax(44px,1fr));align-content:center;padding:14% 6%;gap:4px}
+.br-hole{border:0;background:none;cursor:pointer;position:relative;padding:0;min-height:44px;border-radius:12px}
+.br-hole::before{content:'';position:absolute;left:50%;top:50%;width:min(60%,28px);aspect-ratio:.72;transform:translate(-50%,-50%);border-radius:40%/30%;background:radial-gradient(#0c0603 55%,#5e3416 62%)}
+.br-hole.can:hover::before,.br-hole.think::before{box-shadow:0 0 0 3px #ffd35c}
+.br-hole i{position:absolute;left:50%;top:50%;width:10px;height:30px;margin:-15px 0 0 -5px;border-radius:5px;background:var(--sc);box-shadow:0 0 0 3px #e0b040;z-index:1}
+.br-hole.in i{animation:br-in .3s ease-out}
+@keyframes br-in{from{transform:translateY(-24px) scale(1.4);opacity:0}}
+.br-duck2{position:absolute;left:50%;bottom:calc(100% - 26px);transform:translateX(-50%);font-size:64px;line-height:1;filter:drop-shadow(0 4px 4px #0006);z-index:-1;pointer-events:none}
+.br-duck2 i{position:absolute;left:12px;top:-26px;font-size:34px;font-style:normal}
+.br-duck2.fly{animation:br-fly 1.6s cubic-bezier(.2,.8,.4,1) both;z-index:2}
+@keyframes br-fly{30%{transform:translate(-30%,-180px) rotate(300deg)}70%{transform:translate(20%,-60px) rotate(620deg)}100%{transform:translate(40%,220px) rotate(720deg)}}
+
+/* ---------- Tubarão Dentuço ---------- */
+.tb .ty-stage{background:radial-gradient(ellipse at 50% 15%,#6fd0e8,#2a8bb5 50%,#0f4a6e)}
+.tb-stars{font-size:10px;letter-spacing:-2px}
+.tb-poke.on{background:#ffd60a;color:#2a1a10;border-color:#ffd60a}
+.tb .ty-ctl .btn{box-shadow:0 4px 14px #0007}
+.tb .ty-ctl .btn.line{background:#0b2433e6}
+.tb-flat{position:absolute;inset:0;display:grid;place-items:center;padding:60px 16px 100px}
+.tb-lo{position:relative;width:min(88%,440px);aspect-ratio:1.5;border-radius:0 0 50% 50%/0 0 70% 70%;background:radial-gradient(ellipse at 50% 10%,#5a1020 40%,#d9546b 41% 62%,#eef3f6 63%);box-shadow:0 14px 30px #0008}
+.tb-up{position:absolute;left:50%;top:calc(50% - min(44vw,220px)/1.5 - 70px);width:min(92%,460px);height:110px;transform:translateX(-50%) rotateX(0);transform-origin:50% 0;border-radius:50% 50% 12% 12%/90% 90% 12% 12%;background:linear-gradient(#5f86a8 70%,#d9546b 70%);transition:transform .5s}
+.tb-up.shut{transform:translateX(-50%) translateY(90px);transition:transform .08s ease-in}
+.tb-t{position:absolute;width:26px;height:34px;transform:translate(-50%,-50%);border:0;padding:0;background:#fffaf0;clip-path:polygon(50% 0,100% 100%,0 100%);cursor:pointer;transition:top .2s,filter .2s}
+.tb-t.down{filter:brightness(.6);transform:translate(-50%,-20%) scaleY(.5)}
+.tb-t.can:hover,.tb-t.think{filter:drop-shadow(0 0 4px #ffd35c) brightness(1.1)}
+.tb-t[data-m="bad"]{background:#ff4d4d}
+.tb-t[data-m="ok"]{background:#5ee08f}
+
+/* ---------- miniaturas do menu ---------- */
+.tile-barril{background:radial-gradient(ellipse at 30% 30%,#8fd3f4,#3a8fc7 60%,#1f5f8b)}
+.br-mini{position:relative;display:block;width:86px;height:66px}
+.br-mini .keg{position:absolute;left:22px;bottom:0;width:42px;height:44px;border-radius:40%/18%;background:repeating-linear-gradient(90deg,#b9783e 0 8px,#7a4720 8px 9px);box-shadow:inset 0 6px 0 -3px #3b3e44,inset 0 -6px 0 -3px #3b3e44}
+.br-mini .duck{position:absolute;left:32px;top:6px;width:22px;height:20px;border-radius:50%;background:#ffd23f;box-shadow:inset -3px -2px 0 #e6b800}
+.br-mini .duck::after{content:"";position:absolute;right:-6px;top:9px;width:9px;height:5px;border-radius:50%;background:#ff8c1a}
+.br-mini .hat{position:absolute;left:28px;top:0;width:30px;height:10px;border-radius:50% 50% 20% 20%;background:#17140f;z-index:2}
+.br-mini .sw{position:absolute;width:20px;height:4px;border-radius:2px;background:linear-gradient(90deg,#e63946 45%,#e0b040 45% 55%,#d9dde3 55%)}
+.br-mini .sw.a{left:4px;top:36px;transform:rotate(-12deg)}
+.br-mini .sw.b{left:60px;top:46px;transform:rotate(190deg);background:linear-gradient(90deg,#3a86ff 45%,#e0b040 45% 55%,#d9dde3 55%)}
+.tile-barril:hover .br-mini .duck,.tile-barril[aria-pressed="true"] .br-mini .duck{animation:br-hop .9s ease-in-out infinite}
+.tile-barril:hover .br-mini .hat,.tile-barril[aria-pressed="true"] .br-mini .hat{animation:br-hop .9s ease-in-out infinite}
+@keyframes br-hop{50%{transform:translateY(-10px) rotate(-8deg)}}
+.tile-tubarao{background:radial-gradient(ellipse at 30% 30%,#6fd0e8,#2a8bb5 60%,#0f4a6e)}
+.tb-mini{position:relative;display:block;width:86px;height:66px}
+.tb-mini .jaw{position:absolute;left:8px;width:70px;height:28px;background:#5f86a8}
+.tb-mini .jaw.up{top:4px;border-radius:50% 50% 8% 8%/90% 90% 10% 10%;transform-origin:50% 100%;background:linear-gradient(#5f86a8 75%,#d9546b 75%)}
+.tb-mini .jaw.up::after,.tb-mini .jaw.lo::before{content:"";position:absolute;left:8px;right:8px;height:8px;background:repeating-linear-gradient(90deg,#fffaf0 0 6px,transparent 6px 9px)}
+.tb-mini .jaw.up::after{bottom:-6px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.tb-mini .jaw.lo{bottom:4px;border-radius:8% 8% 50% 50%/10% 10% 90% 90%;background:linear-gradient(#d9546b 25%,#eef3f6 25%)}
+.tb-mini .jaw.lo::before{top:-6px}
+.tb-mini .eye{position:absolute;left:58px;top:10px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:inset 2px 1px 0 #111}
+.tile-tubarao:hover .tb-mini .jaw.up,.tile-tubarao[aria-pressed="true"] .tb-mini .jaw.up{animation:tb-chomp 1.4s ease-in-out infinite}
+@keyframes tb-chomp{0%,60%{transform:rotate(0)}70%{transform:translateY(12px)}80%,100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.br-mini *,.tb-mini *{animation:none!important}}
