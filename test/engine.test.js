@@ -23,6 +23,7 @@ import * as BL from '../public/lib/bilhar.js';
 import * as SN from '../public/lib/sinuca.js';
 import * as BR from '../public/lib/barril.js';
 import * as TB from '../public/lib/tubarao.js';
+import * as PE from '../public/lib/pescaria.js';
 import assert from 'node:assert/strict';
 
 let fails = 0;
@@ -1552,6 +1553,110 @@ check('tubarão: até 3 dentes, parar, estrela de coragem e cutucada só pra que
   now = g.nextAt; tick(room, now);
   assert.equal(view(t).know.trap, -1, 'conhecimento zera na rodada nova');
   assert.ok(g.stars[t] <= TB.STAR_CAP);
+});
+
+// ---------- Pescaria ----------
+const pescariaStep = (room, v, send) => {
+  const g = v.g, me = v.me.seat, R = room.g;
+  const sum = R.fishN.reduce((a, b) => a + b, 0) + R.gold.reduce((a, b) => a + b, 0) * (PE.GOLD_PTS - 1);
+  assert.equal(R.pts.reduce((a, b) => a + b, 0), sum, 'pontos não batem com os peixes');
+  assert.ok(R.fish.every(f => f.by >= -1 && f.by < room.seats.length));
+  if (g.can.cast && v.now >= g.cd && Math.random() < 0.35) {
+    const free = g.fish.map((f, i) => (f.by < 0 ? i : -1)).filter(i => i >= 0);
+    if (free.length) send({ t: 'cast', f: free[Math.random() * free.length | 0], at: v.now - (Math.random() * 300 | 0) });
+  }
+};
+const checkPescariaEnd = room => {
+  const g = room.g, n = room.seats.length;
+  assert.equal(room.status, 'ended', `pescaria não terminou: ${g.msg}`);
+  assert.equal(g.phase, 'over'); assert.equal(g.hooks.length, 0);
+  assert.deepEqual([...g.ranking].sort(), [...Array(n).keys()]);
+  for (let k = 1; k < n; k++) assert.ok(g.pts[g.ranking[k - 1]] >= g.pts[g.ranking[k]], 'ranking fora de ordem');
+  if (!g.draw) assert.equal(g.winner, g.ranking[0]);
+};
+
+check('pescaria: partidas com bots (3 níveis), com pessoas online e com quem some terminam com placar certo', () => {
+  for (const lv of ['f', 'm', 'd']) {
+    const r = simGeneric('pescaria', { bots: 3, settings: { lv, time: 60 }, onStep: pescariaStep });
+    checkPescariaEnd(r);
+    assert.ok(r.g.fishN.slice(1).every(x => x >= 8), `bot ${lv} quase não pescou: ${r.g.fishN}`);
+  }
+  checkPescariaEnd(simGeneric('pescaria', { humans: 3, bots: 3, offline: false, settings: { size: 6, time: 90 }, onStep: pescariaStep }));
+  // só a primeira pessoa pesca; a outra fica parada olhando
+  const r = simGeneric('pescaria', { humans: 2, bots: 0, offline: false, settings: { size: 2, time: 60 }, onStep: (room, v, send) => { if (v.me.seat === 0) pescariaStep(room, v, send); } });
+  checkPescariaEnd(r);
+});
+
+check('pescaria: boca aberta fisga, fechada escapa, um anzol por vez, peixe disputado e atraso de rede', () => {
+  let now = 93_000_000;
+  const { room, pid, token } = createRoom({ code: 'PESC', game: 'pescaria', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'settings', pid, token, settings: { size: 2, time: 60 } }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g, who = s => (s === 0 ? { pid, token } : { pid: b.pid, token: b.token });
+  const act = (s, a) => handle(room, { op: 'act', ...who(s), a }, now);
+  const view = s => viewFor(room, who(s).pid, now).g;
+  const sync = () => { for (const s of [0, 1]) handle(room, { op: 'sync', ...who(s), touch: true }, now); };
+  assert.equal(g.fish.length, PE.SLOTS);
+  assert.throws(() => act(0, { t: 'cast', f: 0, at: now }), /apito/);
+  now = g.t0; sync(); tick(room, now);
+  assert.equal(g.phase, 'play');
+  // acha um instante em que a boca do peixe f vai estar bem aberta (ou fechada) quando o anzol chegar
+  const when = (f, open) => { let t = now + 10; while (open ? PE.mouthAt(g.fish[f], g.t0, t + PE.DROP) < 0.9 : PE.mouthAt(g.fish[f], g.t0, t + PE.DROP) > 0) t += 5; return t; };
+  now = when(0, true); sync(); tick(room, now);
+  const kind = g.fish[0].kind, gen = g.fish[0].gen;
+  act(0, { t: 'cast', f: 0, at: now });
+  act(1, { t: 'cast', f: 0, at: now }); // os dois no mesmo peixe: quem lançou primeiro leva
+  assert.throws(() => act(0, { t: 'cast', f: 1, at: now }), /água/);
+  assert.throws(() => act(0, { t: 'cast', f: 99, at: now }), /inválida/);
+  assert.equal(view(1).hooks.length, 2, 'anzóis aparecem pra todo mundo');
+  assert.equal(view(0).can.cast, false);
+  now += PE.DROP; sync(); tick(room, now);
+  assert.equal(g.fish[0].by, 0, 'boca aberta não fisgou');
+  assert.equal(g.pts[0], kind === 'g' ? PE.GOLD_PTS : 1); assert.equal(g.pts[1], 0);
+  assert.equal(g.hooks.length, 0);
+  assert.throws(() => act(0, { t: 'cast', f: 2, at: now }), /Espera/);
+  // boca fechada: escapa
+  now += 1300; sync(); tick(room, now);
+  const f1 = g.fish.findIndex((f, i) => i > 0 && f.by < 0);
+  now = when(f1, false); sync(); tick(room, now);
+  act(0, { t: 'cast', f: f1, at: now });
+  now += PE.DROP; sync(); tick(room, now);
+  assert.equal(g.fish[f1].by, -1, 'boca fechada fisgou'); assert.equal(g.casts[0], 2);
+  assert.ok(g.cd[0] > now + 1000, 'errou e não esperou a linha voltar');
+  // toque muito atrasado vale no máximo 700 ms antes (e não fura a espera da linha)
+  now += 1300; sync(); tick(room, now);
+  assert.throws(() => act(0, { t: 'cast', f: g.fish.findIndex((f, i) => i > 0 && f.by < 0), at: now - 5000 }), /Espera/);
+  now += 800; sync(); tick(room, now);
+  const f2 = g.fish.findIndex((f, i) => i > 0 && f.by < 0);
+  act(0, { t: 'cast', f: f2, at: now - 5000 });
+  // o anzol 'chegou' no passado: já se resolve na hora, contado a partir de 700 ms atrás
+  assert.equal(g.casts[0], 3); assert.equal(g.hooks.length, 0);
+  const last = g.fx.filter(e => e.k === 'catch' || e.k === 'miss').pop();
+  assert.equal(last.f, f2); assert.equal(last.s, 0);
+  assert.ok(g.cd[0] <= now - PE.LAG + PE.DROP + 1100);
+  // peixe pescado volta pro lago
+  now = Math.max(now + 400, g.fish[0].back); sync(); tick(room, now);
+  assert.equal(g.fish[0].by, -1); assert.equal(g.fish[0].gen, gen + 1);
+  // buzina: acaba e quem pescou mais ganha
+  now = g.endAt; sync(); tick(room, now);
+  if (room.status !== 'ended') { now += 500; tick(room, now); }
+  checkPescariaEnd(room);
+  assert.equal(g.winner, 0); assert.throws(() => act(1, { t: 'cast', f: 3, at: now }));
+});
+
+check('pescaria: ninguém pescou é empate; desempate por dourados', () => {
+  let now = 94_000_000;
+  const { room, pid, token } = createRoom({ code: 'PESD', game: 'pescaria', name: 'Ana', offline: false, now });
+  const b = handle(room, { op: 'join', name: 'Bia' }, now).res;
+  handle(room, { op: 'settings', pid, token, settings: { size: 2, time: 60 } }, now);
+  handle(room, { op: 'start', pid, token }, now);
+  const g = room.g;
+  while (room.status === 'playing') { now += 1000; for (const p of [{ pid, token }, b]) handle(room, { op: 'sync', pid: p.pid, token: p.token, touch: true }, now); tick(room, now); }
+  assert.equal(g.draw, true); assert.equal(g.winner, null);
+  // mesmo placar: quem tem mais dourado fica na frente
+  g.pts = [3, 3]; g.gold = [0, 1]; g.casts = [3, 1];
+  assert.deepEqual([...Array(2).keys()].sort((a, c) => g.pts[c] - g.pts[a] || g.gold[c] - g.gold[a]), [1, 0]);
 });
 
 if (fails) { console.log(`\n${fails} falha(s)`); process.exit(1); }

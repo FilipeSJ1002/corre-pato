@@ -28,6 +28,7 @@ import * as basqueteView from './basquete-view.js';
 import * as sinucaView from './sinuca-view.js';
 import * as barrilView from './barril-view.js';
 import * as tubaraoView from './tubarao-view.js';
+import * as pescariaView from './pescaria-view.js';
 import * as penaltisView from './penaltis-view.js';
 import * as damasView from './damas-view.js';
 import * as goView from './go-view.js';
@@ -39,9 +40,9 @@ import { createVoice } from './voice.js';
 import { nightHtml } from './night.js';
 import { music } from './music.js';
 
-const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView, palito: palitoView, caxeta: caxetaView, xadrez: xadrezView, damas: damasView, go: goView, velha: velhaView, forca: forcaView, basquete: basqueteView, penaltis: penaltisView, sinuca: sinucaView, barril: barrilView, tubarao: tubaraoView };
-const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla', palito: 'Palito Fúria', caxeta: 'Caxeta', xadrez: 'Xadrez', damas: 'Damas', go: 'Go', velha: 'Jogo da Velha 3D', forca: 'Forca: Campanha', basquete: 'Arremesso 3D', penaltis: 'Pênaltis 3D', sinuca: 'Sinuca 3D' , barril: 'Pula Barril', tubarao: 'Tubarão Dentuço' };
-const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis', rabisco: 'rabisco do pato', stop: 'stop', duvido: 'duvido', domino: 'dominó', palito: 'palito fúria', caxeta: 'caxeta', xadrez: 'xadrez', damas: 'damas', go: 'go', velha: 'jogo da velha 3D', forca: 'a forca', basquete: 'arremesso de basquete 3D', penaltis: 'pênaltis 3D', sinuca: 'sinuca 3D' , barril: 'pula barril', tubarao: 'tubarão dentuço' };
+const VIEWS = { poker: pokerView, truco: trucoView, palpite: palpiteView, maumau: maumauView, ludo: ludoView, naval: navalView, cidade: cidadeView, misterio: misterioView, magnata: magnataView, rabisco: rabiscoView, stop: stopView, duvido: duvidoView, domino: dominoView, palito: palitoView, caxeta: caxetaView, xadrez: xadrezView, damas: damasView, go: goView, velha: velhaView, forca: forcaView, basquete: basqueteView, penaltis: penaltisView, sinuca: sinucaView, barril: barrilView, tubarao: tubaraoView, pescaria: pescariaView };
+const TITLES = { poker: "Poker · Texas Hold'em", truco: 'Truco Mineiro', palpite: 'Fodinha', maumau: 'Mau-Mau', ludo: 'Ludo', naval: 'Batalha Naval', cidade: 'Cidade Dorme', misterio: 'Mistério do Pão de Queijo', magnata: 'Patópolis', rabisco: 'Rabisco do Pato', stop: 'Stop! (Adedonha)', duvido: 'Duvido', domino: 'Dominó em dupla', palito: 'Palito Fúria', caxeta: 'Caxeta', xadrez: 'Xadrez', damas: 'Damas', go: 'Go', velha: 'Jogo da Velha 3D', forca: 'Forca: Campanha', basquete: 'Arremesso 3D', penaltis: 'Pênaltis 3D', sinuca: 'Sinuca 3D', barril: 'Pula Barril', tubarao: 'Tubarão Dentuço', pescaria: 'Pescaria' };
+const SHARE_GAME = { poker: 'poker', truco: 'truco', palpite: 'fodinha', maumau: 'mau-mau', ludo: 'ludo', naval: 'batalha naval', cidade: 'cidade dorme', misterio: 'o mistério do pão de queijo', magnata: 'patópolis', rabisco: 'rabisco do pato', stop: 'stop', duvido: 'duvido', domino: 'dominó', palito: 'palito fúria', caxeta: 'caxeta', xadrez: 'xadrez', damas: 'damas', go: 'go', velha: 'jogo da velha 3D', forca: 'a forca', basquete: 'arremesso de basquete 3D', penaltis: 'pênaltis 3D', sinuca: 'sinuca 3D', barril: 'pula barril', tubarao: 'tubarão dentuço', pescaria: 'pescaria' };
 
 let session = null, view = null, gameUI = null, gameKind = null, wasMyTurn = false;
 let selected = store.get('mv_game') || 'poker';
@@ -408,8 +409,8 @@ $('toLobby').onclick = async () => {
 };
 
 // ---------- lobby ----------
-const OWN_CLOCK = new Set(['rabisco', 'stop', 'palito', 'basquete', 'penaltis']);
-const FLAT = new Set(['rabisco', 'stop', 'palito', 'velha', 'forca', 'basquete', 'penaltis', 'sinuca', 'barril', 'tubarao']); // a velha já é 3D de verdade
+const OWN_CLOCK = new Set(['rabisco', 'stop', 'palito', 'basquete', 'penaltis', 'pescaria']);
+const FLAT = new Set(['rabisco', 'stop', 'palito', 'velha', 'forca', 'basquete', 'penaltis', 'sinuca', 'barril', 'tubarao', 'pescaria']); // a velha já é 3D de verdade
 const OPTS = {
   poker: [
     ['chips', 'Fichas iniciais', [[500, '500'], [1000, '1.000'], [2000, '2.000'], [5000, '5.000']]],
@@ -438,6 +439,7 @@ const OPTS = {
   sinuca: [['lv', 'Taco do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
   barril: [['size', 'Jogadores', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]], ['lives', 'Vidas', [[1, '1 (rápido)'], [2, '2'], [3, '3']]]],
   tubarao: [['size', 'Jogadores', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]], ['lives', 'Vidas', [[1, '1 (rápido)'], [2, '2'], [3, '3']]], ['lv', 'Esperteza do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
+  pescaria: [['size', 'Jogadores', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]], ['time', 'Tempo', [[60, '1 minuto'], [90, '1min30'], [120, '2 minutos']]], ['lv', 'Pontaria do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
   basquete: [['dur', 'Tempo', [[45, '45s'], [60, '1 minuto'], [90, '1min30']]], ['lv', 'Mira do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil']]]],
   forca: [['nivel', 'Dificuldade', [['facil', 'Fácil · 5 ♥, cenário e dica'], ['medio', 'Médio · 3 ♥, ajuda vaga'], ['dificil', 'Difícil · 2 ♥, enigma custa 1 parte']]], ['size', 'Jogadores', [[1, 'Só eu'], [2, '2'], [3, '3'], [4, '4']]], ['fases', 'Fases', [[10, '10 (rápida)'], [25, '25 (campanha inteira)']]]],
   velha: [['wins', 'Série', [[1, 'Rodada única'], [2, 'Quem fizer 2'], [3, 'Quem fizer 3']]], ['lv', 'Força do bot', [['f', 'Fácil'], ['m', 'Médio'], ['d', 'Difícil (não perde)']]]],
@@ -500,6 +502,7 @@ function renderLobby(v) {
     : v.game === 'damas' ? `<p class="hint" style="margin:0 0 14px">Damas na regra brasileira: as brancas começam, a pedra anda uma casa pra frente e come pra frente e pra trás. Comer é obrigatório, e tem que comer o maior número de peças possível. Chegou na última fileira? Vira dama, que anda e come de longe. Ganha quem tomar todas as peças ou deixar o outro sem jogada.</p>`
     : v.game === 'penaltis' ? `<p class="hint" style="margin:0 0 14px">Um bate, o outro defende, e os papéis trocam a cada cobrança. Quem bate toca no gol pra mirar e para o medidor de força na faixa verde (força demais isola a bola). Quem defende toca onde vai pular. Ninguém vê a escolha do outro! Cinco pra cada e, se empatar, morte súbita.</p>`
     : v.game === 'barril' ? `<p class="hint" style="margin:0 0 14px">O Capitão Pato está escondido no barril. Na sua vez, enfie uma espada num furo — arraste pra girar o barril e toque no furo. Um furo secreto faz o pato pular lá de dentro: quem fizer ele pular perde uma vida. Quem sobrar por último vence.</p>`
+    : v.game === 'pescaria' ? `<p class="hint" style="margin:0 0 14px">O laguinho gira e os peixes abrem e fecham a boca. Todo mundo pesca ao mesmo tempo: toque num peixe e o anzol desce — se a boca estiver aberta quando ele chegar, o peixe é seu. Comum vale 1, dourado vale 3 (mas abre a boca bem rapidinho). Errou? Espera a linha voltar. Quem tiver mais pontos quando a buzina tocar ganha.</p>`
     : v.game === 'tubarao' ? `<p class="hint" style="margin:0 0 14px">Aperte os dentes do tubarão: um deles fecha a bocarra e quem apertar perde uma vida. Na sua vez aperte de 1 a 3 dentes. Cada dente a mais que o primeiro vale uma ⭐ de coragem, e uma ⭐ paga uma cutucada: antes de apertar, teste um dente e descubra — só você — se ele morde.</p>`
     : v.game === 'sinuca' ? `<p class="hint" style="margin:0 0 14px">Bola 8 numa mesa 3D com física de verdade: a bola desliza e depois rola, o efeito pega na tabela e passa de uma bola pra outra. Arraste na mesa pra mirar, escolha o efeito na bolinha branca e puxe o taco pra baixo pra dar força. Mate as suas (lisas ou listradas) e depois a 8, cantando a caçapa.</p>`
     : v.game === 'basquete' ? `<p class="hint" style="margin:0 0 14px">Cada um tem a sua cesta e a sua bola, numa quadra de rua 3D. Arraste a bola pra cima e solte: o tamanho do arraste é a força e a inclinação é a mira. A cada cesta você vai pra um lugar mais longe. Quem fizer mais cestas no tempo ganha; empatou, tem prorrogação de 20 segundos. Três seguidas e a bola pega fogo!</p>`

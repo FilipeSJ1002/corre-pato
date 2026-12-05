@@ -28,6 +28,9 @@ Android, iPhone) e pode ser **instalado como app**. Sem cadastro e sem banco de 
 | **Sinuca 3D** | bola 8 (lisas × listradas) numa mesa 3D com física de verdade: a bola desliza e depois rola, tem efeito alto/baixo/lateral, throw no corte, efeito que abre ou fecha na tabela e caçapa que cospe bola na quina; bola na mão depois de falta e 8 cantada · 1 contra 1 |
 | **Arremesso 3D** | quadra de rua 3D: cada um com a sua cesta e a sua bola, arraste pra arremessar; quem fizer mais no tempo ganha, com prorrogação · 1 contra 1 |
 | **Pênaltis 3D** | um bate e o outro defende (um pato goleiro!), trocando a cada cobrança; mira + medidor de força contra o pulo escondido do goleiro; 3 ou 5 pra cada e morte súbita · 1 contra 1 |
+| **Pula Barril** | brinquedo de festa em 3D: cada um enfia uma espada num furo do barril; um furo secreto faz o Capitão Pato pular lá de dentro e quem fizer pular perde uma vida; sobra um, ganhou · 2 a 6 |
+| **Tubarão Dentuço** | aperte de 1 a 3 dentes do tubarão por vez; um deles fecha a bocarra. Cada dente a mais vale uma ⭐ de coragem, e uma ⭐ paga uma cutucada secreta (só você descobre se aquele dente morde) · 2 a 6 |
+| **Pescaria** | laguinho 3D que gira com peixes abrindo e fechando a boca; todo mundo pesca ao mesmo tempo e o anzol só fisga boca aberta. Dourado vale 3; mais pontos quando a buzina tocar ganha · 2 a 6 |
 
 Pra deixar tudo mais engraçado:
 - **Turma de personagens** desenhados (Dona Neide, Zé Blefe, Tio do Pavê, Bia Fichinha…) com expressões e bordões; você escolhe o seu no menu.
@@ -108,6 +111,10 @@ public/
   js/sinuca-view.js     tela da Sinuca 3D (mesa, taco, mira com bola fantasma, efeito, força; 2D sem WebGL)
   js/basquete-view.js   tela do Arremesso 3D (quadra de rua, arraste pra arremessar)
   js/penaltis-view.js   tela dos Pênaltis 3D (estádio, pato goleiro, mira e medidor de força)
+  js/toyframe.js        moldura dos brinquedos (cartões, carimbo, placar final, palco 3D)
+  js/barril-view.js     tela do Pula Barril (barril 3D que gira, espadas, Capitão Pato; 2D sem WebGL)
+  js/tubarao-view.js    tela do Tubarão Dentuço (bocarra 3D, dentes, dedo que cutuca; 2D sem WebGL)
+  js/pescaria-view.js   tela da Pescaria (lago 3D, peixes de boca pra cima, varinha e anzóis; 2D sem WebGL)
   js/table.js           peças comuns das mesas de desenho
   js/fun.js             arremessos, balões com voz, câmera e 3D
   js/chatter.js         quanto os bots falam (descanso entre falas, voz só nos gritos)
@@ -145,6 +152,10 @@ public/
   lib/bilhar.js         física da sinuca: deslize/rolamento, giro 3D, choques com atrito, tabela e caçapas (determinística)
   lib/sinuca.js         regras da bola 8 + bots que testam tacadas com a física de verdade
   lib/penaltis.js       cobrança, alcance do goleiro, morte súbita + bots batedores e goleiros
+  lib/roleta.js         motor dos brinquedos de "buraco secreto": vidas, vez, estrelas, cutucada + bots
+  lib/barril.js         Pula Barril (18 furos, uma espada por vez)
+  lib/tubarao.js        Tubarão Dentuço (14 dentes, até 3 por vez, coragem e cutucada)
+  lib/pescaria.js       lago determinístico em tempo real: anéis, bocas, anzol que chega, peixes que voltam + bots
 test/                   simulações do motor e testes no navegador
 build.mjs               gera dist/ (minificado) para o deploy
 ```
